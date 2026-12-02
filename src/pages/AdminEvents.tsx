@@ -1824,6 +1824,9 @@ const AdminEvents: React.FC = () => {
     const proposalRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'proposal_sent').reduce((s, b) => s + getRevenue(b), 0);
     const followUpRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'follow_up_sent').reduce((s, b) => s + getRevenue(b), 0);
 
+    // Cancelled = $ missed
+    const cancelledRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'cancelled').reduce((s, b) => s + getRevenue(b), 0);
+
     const netProfitTotal = bookings
       .filter(b => ['booked', 'ready', 'completed'].includes(normalizeStatus(b.checklist_status)))
       .reduce((s, b) => s + ((checklists[b.id] as any)?.net_profit || 0), 0);
@@ -1831,7 +1834,7 @@ const AdminEvents: React.FC = () => {
       byStatus, quoteRevenue, bookedRevenue, paidTotal,
       balanceDue: balanceDue || 0, dueThisMonth: dueThisMonth || 0, pastDue: pastDue || 0,
       totalRevenue, completedRevenue, netProfit: netProfitTotal,
-      reviewRevenue, consultRevenue, proposalRevenue, followUpRevenue,
+      reviewRevenue, consultRevenue, proposalRevenue, followUpRevenue, cancelledRevenue,
     };
   }, [bookings, checklists]);
 
@@ -2116,6 +2119,23 @@ const AdminEvents: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Cancelled / Lost Revenue */}
+        {stats.cancelledRevenue > 0 && (
+          <div className="mb-8">
+            <p className="text-xs uppercase tracking-widest text-[#9a8d78] mb-2 font-medium">Lost Revenue</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="bg-red-50 rounded-xl border border-red-200 p-4">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs uppercase tracking-wider text-red-400">Cancelled</p>
+                  {stats.byStatus['cancelled'] > 0 && <span className="text-xs bg-red-100 text-red-600 rounded-full px-2 py-0.5 font-medium">{stats.byStatus['cancelled']}</span>}
+                </div>
+                <p className="font-serif text-xl text-red-700">{fmt(stats.cancelledRevenue)}</p>
+                <p className="text-xs text-red-400 mt-0.5">Revenue missed</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Events list */}
         {loading ? (
