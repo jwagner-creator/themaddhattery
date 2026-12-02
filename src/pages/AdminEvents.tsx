@@ -558,9 +558,8 @@ const EventModal: React.FC<{
 
   // ── Generate proposal PDF ──────────────────────────────────────────────
   const generateProposal = () => {
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Proposal — ${booking.name}</title>
+    const clientName = bookingEdits.name || booking.name;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Proposal — ${clientName}</title>
     <style>
       body { font-family: Georgia, serif; max-width: 700px; margin: 40px auto; color: #2a2018; padding: 20px; }
       h1 { font-size: 28px; margin: 0 0 4px; }
@@ -578,9 +577,9 @@ const EventModal: React.FC<{
     <h1>the maddhattery</h1>
     <p style="color:#7a6e5c;margin:0 0 8px">by VinHaus Boutique & Hat Bar · hello@thevinhaus.com</p>
     <h2 class="gold">Event Proposal</h2>
-    <p>Prepared for: <strong>${booking.name}</strong>${booking.company ? ` · ${booking.company}` : ''}</p>
+    <p>Prepared for: <strong>${clientName}</strong>${booking.company ? ` · ${booking.company}` : ''}</p>
     <p>Date: ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
-    
+
     <div class="section">
       <p><strong>Event:</strong> ${booking.event_type || '—'}</p>
       <p><strong>Date:</strong> ${fmtDate(booking.event_date)}</p>
@@ -613,9 +612,22 @@ const EventModal: React.FC<{
         <li>Final balance due day of event</li>
       </ol>
     </div>
-    <script>window.print();</script>
-    </body></html>`);
-    w.document.close();
+    </body></html>`;
+
+    // Use a blob URL so popup blockers don't intercept it,
+    // then trigger print once the tab loads.
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, '_blank');
+    if (!w) {
+      alert('Popups are blocked. Please allow popups for this site, then try again.');
+      URL.revokeObjectURL(url);
+      return;
+    }
+    w.addEventListener('load', () => {
+      w.print();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    });
   };
 
   const tabClass = (t: string) => `px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${tab === t ? 'bg-white text-[#2a2018] border-t border-l border-r border-[#e0d4c0]' : 'text-[#7a6e5c] hover:text-[#2a2018]'}`;
