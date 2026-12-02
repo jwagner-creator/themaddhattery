@@ -1771,7 +1771,7 @@ const AdminEvents: React.FC = () => {
 
   const stats = useMemo(() => {
     const byStatus = STATUS_OPTIONS.reduce((acc, s) => {
-      acc[s.id] = bookings.filter(b => (b.checklist_status || 'quote_request') === s.id).length;
+      acc[s.id] = bookings.filter(b => (b.checklist_status || 'review') === s.id).length;
       return acc;
     }, {} as Record<string, number>);
     // Force recalc when bookings change
@@ -1785,7 +1785,7 @@ const AdminEvents: React.FC = () => {
     const thisMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
     // Pipeline = review/consultation/proposal/follow-up stages
-    const quoteRevenue = bookings.filter(b => ['review','consultation_scheduled','proposal_sent','follow_up_sent'].includes(b.checklist_status || '')).reduce((s, b) => s + getRevenue(b), 0);
+    const quoteRevenue = bookings.filter(b => ['review','consultation_scheduled','proposal_sent','follow_up_sent'].includes(b.checklist_status || 'review')).reduce((s, b) => s + getRevenue(b), 0);
     
     // Booked = booked + ready stages only
     const bookedRevenue = bookings.filter(b => bookedStages.includes(b.checklist_status || '')).reduce((s, b) => s + getRevenue(b), 0);
@@ -1831,7 +1831,9 @@ const AdminEvents: React.FC = () => {
   }, [bookings, checklists]);
 
   const filtered = useMemo(() => {
-    let list = filterStatus === 'all' ? [...bookings] : bookings.filter(b => (b.checklist_status || 'quote_request') === filterStatus);
+    // null checklist_status means newly converted from quote — treat as 'review'
+    const getStatus = (b: Booking) => b.checklist_status || 'review';
+    let list = filterStatus === 'all' ? [...bookings] : bookings.filter(b => getStatus(b) === filterStatus);
     list.sort((a, b) => {
       let av: string | number = '';
       let bv: string | number = '';
@@ -2122,7 +2124,7 @@ const AdminEvents: React.FC = () => {
         ) : (
           <div className="space-y-3">
                         {filtered.map(booking => {
-              const status = STATUS_OPTIONS.find(s => s.id === (booking.checklist_status || 'quote_request'));
+              const status = STATUS_OPTIONS.find(s => s.id === (booking.checklist_status || 'review'));
               const cardTotal = parseMoney(booking.final_total || booking.estimated_total);
           
               return (

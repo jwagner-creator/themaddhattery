@@ -132,6 +132,7 @@ const AdminQuoteRequests: React.FC = () => {
       deposit: lead.deposit,
       final_total: lead.final_total,
       status: 'review',
+      checklist_status: 'review',
       source: lead.source || 'quote-request',
     });
 
