@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 
 const ADMIN_PASSWORD = 'hatbar26';
@@ -40,6 +40,7 @@ const fmtDate = (d: string | null) =>
   }) : '—';
 
 const AdminQuoteRequests: React.FC = () => {
+  const navigate = useNavigate();
   const [authed, setAuthed] = useState(() => sessionStorage.getItem(AUTH_KEY) === 'true');
   const [pwInput, setPwInput] = useState('');
   const [pwError, setPwError] = useState('');
@@ -105,7 +106,7 @@ const AdminQuoteRequests: React.FC = () => {
   };
 
   const confirmAndMove = async (lead: Lead) => {
-    if (!window.confirm(`Confirm ${lead.name}'s request and move to proposals?`)) return;
+    if (!window.confirm(`Convert ${lead.name}'s quote request into an event? This will add it to the Event Manager at "Review" status.`)) return;
     setSaving(true);
     console.log('Confirming lead:', JSON.stringify(lead));
     // Insert into bookings table
@@ -141,7 +142,8 @@ const AdminQuoteRequests: React.FC = () => {
 
     setSaving(false);
     setLeads(prev => prev.filter(l => l.id !== lead.id));
-    flash('ok', `${lead.name}'s request confirmed and moved to bookings!`);
+    // Redirect to Event Manager so admin can see the new event at Review status
+    navigate('/maddhattery-admin/events');
   };
 
   const cancelLead = async (id: string, name: string | null) => {
@@ -236,8 +238,8 @@ const AdminQuoteRequests: React.FC = () => {
                       {expandedId === lead.id ? 'Hide details' : 'View details'}
                     </button>
                     <button onClick={() => confirmAndMove(lead)} disabled={saving}
-                      className="rounded-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 text-sm font-medium disabled:opacity-50">
-                      Confirm & move to proposals
+                      className="rounded-full bg-[#2a2018] hover:bg-[#3a2e22] text-[#f3ead9] px-4 py-2 text-sm font-medium disabled:opacity-50 flex items-center gap-1.5">
+                      Convert to Event →
                     </button>
                     <button onClick={() => deleteLead(lead.id, lead.name)}
                       className="rounded-full border border-red-200 text-red-500 hover:bg-red-50 px-3 py-2 text-sm">
