@@ -1809,12 +1809,25 @@ const AdminEvents: React.FC = () => {
     }).reduce((s, b) => s + Math.max(0, getRevenue(b) - getPaid(b)), 0);
     
     const totalRevenue = bookings.filter(b => !['cancelled'].includes(b.checklist_status || '')).reduce((s, b) => s + getRevenue(b), 0);
-    const totalCosts = bookings.reduce((s, b) => s + parseMoney(b.final_total || b.estimated_total) * 0.4, 0); // rough estimate until checklist costs loaded
+
+    // Completed revenue = what was actually invoiced on finished events
+    const completedRevenue = bookings.filter(b => b.checklist_status === 'completed').reduce((s, b) => s + getRevenue(b), 0);
+
+    // Per-stage revenue breakdown
+    const reviewRevenue = bookings.filter(b => (b.checklist_status || 'review') === 'review').reduce((s, b) => s + getRevenue(b), 0);
+    const consultRevenue = bookings.filter(b => b.checklist_status === 'consultation_scheduled').reduce((s, b) => s + getRevenue(b), 0);
+    const proposalRevenue = bookings.filter(b => b.checklist_status === 'proposal_sent').reduce((s, b) => s + getRevenue(b), 0);
+    const followUpRevenue = bookings.filter(b => b.checklist_status === 'follow_up_sent').reduce((s, b) => s + getRevenue(b), 0);
 
     const netProfitTotal = bookings
       .filter(b => ['booked', 'ready', 'completed'].includes(b.checklist_status || ''))
       .reduce((s, b) => s + ((checklists[b.id] as any)?.net_profit || 0), 0);
-    return { byStatus, quoteRevenue, bookedRevenue, paidTotal, balanceDue: balanceDue || 0, dueThisMonth: dueThisMonth || 0, pastDue: pastDue || 0, totalRevenue, netProfit: netProfitTotal };
+    return {
+      byStatus, quoteRevenue, bookedRevenue, paidTotal,
+      balanceDue: balanceDue || 0, dueThisMonth: dueThisMonth || 0, pastDue: pastDue || 0,
+      totalRevenue, completedRevenue, netProfit: netProfitTotal,
+      reviewRevenue, consultRevenue, proposalRevenue, followUpRevenue,
+    };
   }, [bookings, checklists]);
 
   const filtered = useMemo(() => {
@@ -1998,47 +2011,104 @@ const AdminEvents: React.FC = () => {
 
 
         {/* Financial summary */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-          <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
-            <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Pipeline</p>
-            <p className="font-serif text-2xl text-[#2a2018]">{fmt(stats.quoteRevenue)}</p>
-            <p className="text-xs text-[#9a8d78] mt-0.5">Review · Consult · Proposal</p>
-          </div>
-          <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
-            <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Booked</p>
-            <p className="font-serif text-2xl text-[#2a2018]">{fmt(stats.bookedRevenue)}</p>
-            <p className="text-xs text-[#9a8d78] mt-0.5">Booked + ready events</p>
-          </div>
-          <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
-            <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Collected</p>
-            <p className="font-serif text-2xl text-green-700">{fmt(stats.paidTotal)}</p>
-            <p className="text-xs text-[#9a8d78] mt-0.5">Total received</p>
-          </div>
-          <div className={`rounded-xl p-4 ${stats.netProfit > 0 ? 'bg-green-700' : 'bg-[#2a2018]'}`}>
-            <p className="text-xs uppercase tracking-wider text-white/70">Net profit</p>
-            <p className="font-serif text-2xl text-white">{fmt(stats.netProfit)}</p>
-            <p className="text-xs text-white/70 mt-0.5">From completed events</p>
+        {/* Row 1: Pipeline stages */}
+        <div className="mb-2">
+          <p className="text-xs uppercase tracking-widest text-[#9a8d78] mb-2 font-medium">Pipeline</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs uppercase tracking-wider text-[#9a8d78]">In Review</p>
+                {stats.byStatus['review'] > 0 && <span className="text-xs bg-gray-100 text-gray-600 rounded-full px-2 py-0.5 font-medium">{stats.byStatus['review']}</span>}
+              </div>
+              <p className="font-serif text-xl text-[#2a2018]">{fmt(stats.reviewRevenue)}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Consultation</p>
+                {stats.byStatus['consultation_scheduled'] > 0 && <span className="text-xs bg-blue-100 text-blue-600 rounded-full px-2 py-0.5 font-medium">{stats.byStatus['consultation_scheduled']}</span>}
+              </div>
+              <p className="font-serif text-xl text-[#2a2018]">{fmt(stats.consultRevenue)}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Proposal Sent</p>
+                {stats.byStatus['proposal_sent'] > 0 && <span className="text-xs bg-yellow-100 text-yellow-700 rounded-full px-2 py-0.5 font-medium">{stats.byStatus['proposal_sent']}</span>}
+              </div>
+              <p className="font-serif text-xl text-[#2a2018]">{fmt(stats.proposalRevenue)}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Follow-up</p>
+                {stats.byStatus['follow_up_sent'] > 0 && <span className="text-xs bg-orange-100 text-orange-600 rounded-full px-2 py-0.5 font-medium">{stats.byStatus['follow_up_sent']}</span>}
+              </div>
+              <p className="font-serif text-xl text-[#2a2018]">{fmt(stats.followUpRevenue)}</p>
+            </div>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-3 mb-8">
-          <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
-            <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Balance due</p>
-            <p className="font-serif text-2xl text-[#c9a36a]">{fmt(stats.balanceDue)}</p>
-            <p className="text-xs text-[#9a8d78] mt-0.5">Booked + ready only</p>
+
+        {/* Row 2: Booked + Cash */}
+        <div className="mb-2">
+          <p className="text-xs uppercase tracking-widest text-[#9a8d78] mb-2 font-medium mt-4">Booked &amp; Cash</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-[#2a2018] rounded-xl p-4">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs uppercase tracking-wider text-white/60">Booked</p>
+                {(stats.byStatus['booked'] + stats.byStatus['ready']) > 0 && (
+                  <span className="text-xs bg-green-500/30 text-green-200 rounded-full px-2 py-0.5 font-medium">{stats.byStatus['booked'] + stats.byStatus['ready']}</span>
+                )}
+              </div>
+              <p className="font-serif text-xl text-[#f3ead9]">{fmt(stats.bookedRevenue)}</p>
+              <p className="text-xs text-white/50 mt-0.5">Booked + ready</p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <p className="text-xs uppercase tracking-wider text-[#9a8d78] mb-1">Received</p>
+              <p className="font-serif text-xl text-green-700">{fmt(stats.paidTotal)}</p>
+              <p className="text-xs text-[#9a8d78] mt-0.5">All payments collected</p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <p className="text-xs uppercase tracking-wider text-[#9a8d78] mb-1">Outstanding</p>
+              <p className={`font-serif text-xl ${stats.balanceDue > 0 ? 'text-[#c9a36a]' : 'text-green-700'}`}>{fmt(stats.balanceDue)}</p>
+              <p className="text-xs text-[#9a8d78] mt-0.5">Balance due (booked)</p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <p className={`text-xs uppercase tracking-wider mb-1 ${stats.pastDue > 0 ? 'text-red-500' : 'text-[#9a8d78]'}`}>Past Due</p>
+              <p className={`font-serif text-xl ${stats.pastDue > 0 ? 'text-red-600' : 'text-green-700'}`}>
+                {stats.pastDue > 0 ? fmt(stats.pastDue) : '—'}
+              </p>
+              <p className="text-xs text-[#9a8d78] mt-0.5">Overdue balances</p>
+            </div>
           </div>
-          <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
-            <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Due this month</p>
-            <p className={`font-serif text-2xl ${stats.dueThisMonth > 0 ? 'text-[#c9a36a]' : 'text-green-700'}`}>
-              {stats.dueThisMonth > 0 ? fmt(stats.dueThisMonth) : '—'}
-            </p>
-            <p className="text-xs text-[#9a8d78] mt-0.5">Events this month</p>
-          </div>
-          <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
-            <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Past due</p>
-            <p className={`font-serif text-2xl ${stats.pastDue > 0 ? 'text-red-600' : 'text-green-700'}`}>
-              {stats.pastDue > 0 ? fmt(stats.pastDue) : '—'}
-            </p>
-            <p className="text-xs text-[#9a8d78] mt-0.5">Overdue balances</p>
+        </div>
+
+        {/* Row 3: Revenue + Profit */}
+        <div className="mb-8">
+          <p className="text-xs uppercase tracking-widest text-[#9a8d78] mb-2 font-medium mt-4">Revenue &amp; Profit</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs uppercase tracking-wider text-[#9a8d78]">Completed</p>
+                {stats.byStatus['completed'] > 0 && <span className="text-xs bg-[#c9a36a]/20 text-[#b8915a] rounded-full px-2 py-0.5 font-medium">{stats.byStatus['completed']}</span>}
+              </div>
+              <p className="font-serif text-xl text-[#2a2018]">{fmt(stats.completedRevenue)}</p>
+              <p className="text-xs text-[#9a8d78] mt-0.5">Completed event revenue</p>
+            </div>
+            <div className={`rounded-xl p-4 ${stats.netProfit > 0 ? 'bg-green-700' : 'bg-[#2a2018]'}`}>
+              <p className="text-xs uppercase tracking-wider text-white/70 mb-1">Net Profit</p>
+              <p className="font-serif text-xl text-white">{fmt(stats.netProfit)}</p>
+              <p className="text-xs text-white/60 mt-0.5">From completed events</p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <p className="text-xs uppercase tracking-wider text-[#9a8d78] mb-1">Due This Month</p>
+              <p className={`font-serif text-xl ${stats.dueThisMonth > 0 ? 'text-[#c9a36a]' : 'text-green-700'}`}>
+                {stats.dueThisMonth > 0 ? fmt(stats.dueThisMonth) : '—'}
+              </p>
+              <p className="text-xs text-[#9a8d78] mt-0.5">Events this month</p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
+              <p className="text-xs uppercase tracking-wider text-[#9a8d78] mb-1">Total Pipeline</p>
+              <p className="font-serif text-xl text-[#2a2018]">{fmt(stats.quoteRevenue + stats.bookedRevenue)}</p>
+              <p className="text-xs text-[#9a8d78] mt-0.5">All active events</p>
+            </div>
           </div>
         </div>
 
