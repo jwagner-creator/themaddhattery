@@ -307,7 +307,12 @@ function generateTasks(booking: Booking, checklist: Checklist, currentStatus: st
   return [...autoTasks, ...manualTasks];
 }
 
-// Auto-determine status based on checklist state
+// Normalize legacy 'quote_request' status to 'review' (the visible stage name)
+function normalizeStatus(s: string | null | undefined): string {
+  if (!s || s === 'quote_request') return 'review';
+  return s;
+}
+
 // Auto-determine status based on checklist state
 function autoStatus(checklist: Checklist, currentStatus: string): string {
   if (currentStatus === 'cancelled') return 'cancelled';
@@ -353,7 +358,7 @@ const EventModal: React.FC<{
   });
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [showRoster, setShowRoster] = useState(false);
-  const [status, setStatus] = useState(booking.checklist_status || 'quote_request');
+  const [status, setStatus] = useState(normalizeStatus(booking.checklist_status));
 
   useEffect(() => {
     supabase.from('staff').select('*').eq('active', true).order('name').then(({ data }) => {
@@ -367,11 +372,11 @@ const EventModal: React.FC<{
         const loaded = data as Checklist;
         setChecklist(loaded);
         setChecklistId(data.id);
-        const s = data.status || 'quote_request';
+        const s = normalizeStatus(data.status);
         setStatus(s);
       } else {
         // New checklist - generate initial tasks
-        const initialTasks = generateTasks(booking, defaultChecklist(booking.id), 'quote_request');
+        const initialTasks = generateTasks(booking, defaultChecklist(booking.id), 'review');
         setChecklist(c => ({ ...c, tasks: initialTasks }));
       }
     });
@@ -1771,7 +1776,7 @@ const AdminEvents: React.FC = () => {
 
   const stats = useMemo(() => {
     const byStatus = STATUS_OPTIONS.reduce((acc, s) => {
-      acc[s.id] = bookings.filter(b => (b.checklist_status || 'review') === s.id).length;
+      acc[s.id] = bookings.filter(b => normalizeStatus(b.checklist_status) === s.id).length;
       return acc;
     }, {} as Record<string, number>);
     // Force recalc when bookings change
@@ -1785,42 +1790,42 @@ const AdminEvents: React.FC = () => {
     const thisMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
     // Pipeline = review/consultation/proposal/follow-up stages
-    const quoteRevenue = bookings.filter(b => ['review','consultation_scheduled','proposal_sent','follow_up_sent'].includes(b.checklist_status || 'review')).reduce((s, b) => s + getRevenue(b), 0);
+    const quoteRevenue = bookings.filter(b => ['review','consultation_scheduled','proposal_sent','follow_up_sent'].includes(normalizeStatus(b.checklist_status))).reduce((s, b) => s + getRevenue(b), 0);
     
     // Booked = booked + ready stages only
-    const bookedRevenue = bookings.filter(b => bookedStages.includes(b.checklist_status || '')).reduce((s, b) => s + getRevenue(b), 0);
+    const bookedRevenue = bookings.filter(b => bookedStages.includes(normalizeStatus(b.checklist_status))).reduce((s, b) => s + getRevenue(b), 0);
     
     // Paid = all stages
     const paidTotal = bookings.reduce((s, b) => s + getPaid(b), 0);
     
     // Balance due on booked/ready events only
-    const balanceDue = bookings.filter(b => bookedStages.includes(b.checklist_status || '')).reduce((s, b) => s + Math.max(0, getRevenue(b) - getPaid(b)), 0);
+    const balanceDue = bookings.filter(b => bookedStages.includes(normalizeStatus(b.checklist_status))).reduce((s, b) => s + Math.max(0, getRevenue(b) - getPaid(b)), 0);
     
     // Past due = booked/ready events where event date has passed and balance remains
     const pastDue = bookings.filter(b => {
       const eventDate = b.event_date ? new Date(b.event_date) : null;
-      return bookedStages.includes(b.checklist_status || '') && eventDate && eventDate < now && getPaid(b) < getRevenue(b);
+      return bookedStages.includes(normalizeStatus(b.checklist_status)) && eventDate && eventDate < now && getPaid(b) < getRevenue(b);
     }).reduce((s, b) => s + Math.max(0, getRevenue(b) - getPaid(b)), 0);
     
     // Due this month = booked/ready events with event date this month
     const dueThisMonth = bookings.filter(b => {
       const eventDate = b.event_date ? new Date(b.event_date) : null;
-      return bookedStages.includes(b.checklist_status || '') && eventDate && eventDate >= thisMonthStart && eventDate <= thisMonthEnd;
+      return bookedStages.includes(normalizeStatus(b.checklist_status)) && eventDate && eventDate >= thisMonthStart && eventDate <= thisMonthEnd;
     }).reduce((s, b) => s + Math.max(0, getRevenue(b) - getPaid(b)), 0);
     
-    const totalRevenue = bookings.filter(b => !['cancelled'].includes(b.checklist_status || '')).reduce((s, b) => s + getRevenue(b), 0);
+    const totalRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) !== 'cancelled').reduce((s, b) => s + getRevenue(b), 0);
 
     // Completed revenue = what was actually invoiced on finished events
-    const completedRevenue = bookings.filter(b => b.checklist_status === 'completed').reduce((s, b) => s + getRevenue(b), 0);
+    const completedRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'completed').reduce((s, b) => s + getRevenue(b), 0);
 
     // Per-stage revenue breakdown
-    const reviewRevenue = bookings.filter(b => (b.checklist_status || 'review') === 'review').reduce((s, b) => s + getRevenue(b), 0);
-    const consultRevenue = bookings.filter(b => b.checklist_status === 'consultation_scheduled').reduce((s, b) => s + getRevenue(b), 0);
-    const proposalRevenue = bookings.filter(b => b.checklist_status === 'proposal_sent').reduce((s, b) => s + getRevenue(b), 0);
-    const followUpRevenue = bookings.filter(b => b.checklist_status === 'follow_up_sent').reduce((s, b) => s + getRevenue(b), 0);
+    const reviewRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'review').reduce((s, b) => s + getRevenue(b), 0);
+    const consultRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'consultation_scheduled').reduce((s, b) => s + getRevenue(b), 0);
+    const proposalRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'proposal_sent').reduce((s, b) => s + getRevenue(b), 0);
+    const followUpRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'follow_up_sent').reduce((s, b) => s + getRevenue(b), 0);
 
     const netProfitTotal = bookings
-      .filter(b => ['booked', 'ready', 'completed'].includes(b.checklist_status || ''))
+      .filter(b => ['booked', 'ready', 'completed'].includes(normalizeStatus(b.checklist_status)))
       .reduce((s, b) => s + ((checklists[b.id] as any)?.net_profit || 0), 0);
     return {
       byStatus, quoteRevenue, bookedRevenue, paidTotal,
@@ -1831,9 +1836,7 @@ const AdminEvents: React.FC = () => {
   }, [bookings, checklists]);
 
   const filtered = useMemo(() => {
-    // null checklist_status means newly converted from quote — treat as 'review'
-    const getStatus = (b: Booking) => b.checklist_status || 'review';
-    let list = filterStatus === 'all' ? [...bookings] : bookings.filter(b => getStatus(b) === filterStatus);
+    let list = filterStatus === 'all' ? [...bookings] : bookings.filter(b => normalizeStatus(b.checklist_status) === filterStatus);
     list.sort((a, b) => {
       let av: string | number = '';
       let bv: string | number = '';
@@ -1873,11 +1876,11 @@ const AdminEvents: React.FC = () => {
     const tasks: { booking: Booking; task: string; dueDate: Date; urgency: 'overdue' | 'today' | 'this_week' | 'next_week' | 'upcoming'; assignedTo?: string; }[] = [];
 
     bookings.forEach(b => {
-      if (!b.event_date || ['completed', 'cancelled'].includes(b.checklist_status || '')) return;
+      if (!b.event_date || ['completed', 'cancelled'].includes(normalizeStatus(b.checklist_status))) return;
       const eventDate = new Date(b.event_date + 'T00:00:00');
       const daysUntil = Math.floor((eventDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
       const cl = checklists[b.id];
-      const status = b.checklist_status || 'quote_request';
+      const status = normalizeStatus(b.checklist_status);
 
       const getUrgency = (dueDate: Date) => {
         const daysUntilDue = Math.floor((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
@@ -2124,7 +2127,7 @@ const AdminEvents: React.FC = () => {
         ) : (
           <div className="space-y-3">
                         {filtered.map(booking => {
-              const status = STATUS_OPTIONS.find(s => s.id === (booking.checklist_status || 'review'));
+              const status = STATUS_OPTIONS.find(s => s.id === normalizeStatus(booking.checklist_status));
               const cardTotal = parseMoney(booking.final_total || booking.estimated_total);
           
               return (
