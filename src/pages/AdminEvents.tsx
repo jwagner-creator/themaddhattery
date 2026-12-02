@@ -1840,7 +1840,7 @@ const AdminEvents: React.FC = () => {
     const cancelledRevenue = bookings.filter(b => normalizeStatus(b.checklist_status) === 'cancelled').reduce((s, b) => s + getRevenue(b), 0);
 
     const netProfitTotal = bookings
-      .filter(b => ['booked', 'ready', 'completed'].includes(normalizeStatus(b.checklist_status)))
+      .filter(b => normalizeStatus(b.checklist_status) === 'completed')
       .reduce((s, b) => s + ((checklists[b.id] as any)?.net_profit || 0), 0);
     return {
       byStatus, quoteRevenue, bookedRevenue, paidTotal,
@@ -2115,7 +2115,7 @@ const AdminEvents: React.FC = () => {
             <div className={`rounded-xl p-4 ${stats.netProfit > 0 ? 'bg-green-700' : 'bg-[#2a2018]'}`}>
               <p className="text-xs uppercase tracking-wider text-white/70 mb-1">Net Profit</p>
               <p className="font-serif text-xl text-white">{fmt(stats.netProfit)}</p>
-              <p className="text-xs text-white/60 mt-0.5">From completed events</p>
+              <p className="text-xs text-white/60 mt-0.5">Revenue minus costs · completed only</p>
             </div>
             <div className="bg-white rounded-xl border border-[#e0d4c0] p-4">
               <p className="text-xs uppercase tracking-wider text-[#9a8d78] mb-1">Due This Month</p>
