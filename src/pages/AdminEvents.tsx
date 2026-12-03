@@ -650,7 +650,6 @@ const EventModal: React.FC<{
       <p><strong>Hours of service:</strong> ${booking.hours || 3} hours</p>
     </div>
 
-    ${checklist.proposal_notes ? `<div class="section"><p>${checklist.proposal_notes}</p></div>` : ''}
 
     <table>
       <thead><tr><td>Description</td><td class="r">Amount</td></tr></thead>
@@ -909,10 +908,10 @@ const EventModal: React.FC<{
                     </div>
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs text-[#7a6e5c] mb-1">Proposal notes</label>
+                    <label className="block text-xs text-[#7a6e5c] mb-1">Internal notes (not shown on proposal)</label>
                     <textarea value={checklist.proposal_notes || ''}
                       onChange={e => set({ proposal_notes: e.target.value })}
-                      placeholder="Notes to include on the proposal (shown in proposal PDF)…"
+                      placeholder="Internal notes — not visible to the client…"
                       rows={3}
                       className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a] resize-none" />
                   </div>
