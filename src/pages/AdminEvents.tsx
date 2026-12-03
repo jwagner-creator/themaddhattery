@@ -374,7 +374,10 @@ const EventModal: React.FC<{
   const customAddonsList = dbAddons.filter(a => a.type === 'custom' && a.active !== false);
   const [selectedServiceAddons, setSelectedServiceAddons] = useState<string[]>([]);
   const [selectedCustomAddons, setSelectedCustomAddons] = useState<string[]>([]);
-  const [otherAddons, setOtherAddons] = useState('');
+  const [addonPriceOverrides, setAddonPriceOverrides] = useState<Record<string, string>>({});
+  const [extraAddons, setExtraAddons] = useState<{ label: string; price: string }[]>([{ label: '', price: '' }]);
+  // legacy plain-text field kept for backward compat (read-only display if set, cleared on save)
+  const [otherAddons] = useState('');
 
   useEffect(() => {
     supabase.from('staff').select('*').eq('active', true).order('name').then(({ data }) => {
@@ -387,6 +390,11 @@ const EventModal: React.FC<{
         const cust = data.filter((a: any) => a.type === 'custom' && a.active !== false);
         setSelectedServiceAddons(parseAddonIds(booking.service_addons || '', svc));
         setSelectedCustomAddons(parseAddonIds(booking.custom_addons || '', cust));
+        // pre-load price overrides from stored custom_line_items
+        const stored = (booking as any).custom_line_items || [];
+        if (stored.length > 0) {
+          setExtraAddons([...stored.map((i: any) => ({ label: i.label || '', price: String(i.price || '') })), { label: '', price: '' }]);
+        }
       }
     });
   }, []);
@@ -554,12 +562,21 @@ const EventModal: React.FC<{
       hat_wholesale_cost: (bookingEdits as any).hat_wholesale_cost ?? booking.hat_wholesale_cost ?? 0,
       amount_paid: (bookingEdits as any).amount_paid ?? booking.amount_paid ?? 0,
       final_total: (bookingEdits as any).final_total || booking.final_total || null,
-      service_addons: selectedServiceAddons.length > 0 || otherAddons
-        ? [...selectedServiceAddons.map(id => serviceAddonsList.find(a => a.id === id)?.label || id), ...(otherAddons ? [otherAddons] : [])].join(', ')
+      service_addons: selectedServiceAddons.length > 0
+        ? selectedServiceAddons.map(id => {
+            const a = serviceAddonsList.find(x => x.id === id);
+            const price = addonPriceOverrides[id];
+            return price ? `${a?.label || id} ($${price})` : (a?.label || id);
+          }).join(', ')
         : null,
       custom_addons: selectedCustomAddons.length > 0
-        ? selectedCustomAddons.map(id => customAddonsList.find(a => a.id === id)?.label || id).join(', ')
+        ? selectedCustomAddons.map(id => {
+            const a = customAddonsList.find(x => x.id === id);
+            const price = addonPriceOverrides[id];
+            return price ? `${a?.label || id} ($${price}/guest)` : (a?.label || id);
+          }).join(', ')
         : null,
+      custom_line_items: extraAddons.filter(i => i.label.trim()).map(i => ({ label: i.label.trim(), price: parseFloat(i.price) || 0 })),
     }).eq('id', booking.id);
 
     setSaving(false);
@@ -582,11 +599,19 @@ const EventModal: React.FC<{
       hat_price_per_guest: bookingEdits.hat_price_per_guest,
       amount_paid: (bookingEdits as any).amount_paid ?? booking.amount_paid ?? 0,
       final_total: (bookingEdits as any).final_total || booking.final_total || null,
-      service_addons: selectedServiceAddons.length > 0 || otherAddons
-        ? [...selectedServiceAddons.map(id => serviceAddonsList.find(a => a.id === id)?.label || id), ...(otherAddons ? [otherAddons] : [])].join(', ')
+      service_addons: selectedServiceAddons.length > 0
+        ? selectedServiceAddons.map(id => {
+            const a = serviceAddonsList.find(x => x.id === id);
+            const price = addonPriceOverrides[id];
+            return price ? `${a?.label || id} ($${price})` : (a?.label || id);
+          }).join(', ')
         : null,
       custom_addons: selectedCustomAddons.length > 0
-        ? selectedCustomAddons.map(id => customAddonsList.find(a => a.id === id)?.label || id).join(', ')
+        ? selectedCustomAddons.map(id => {
+            const a = customAddonsList.find(x => x.id === id);
+            const price = addonPriceOverrides[id];
+            return price ? `${a?.label || id} ($${price}/guest)` : (a?.label || id);
+          }).join(', ')
         : null,
       checklist_status: status,
     }, patch);
@@ -802,40 +827,90 @@ const EventModal: React.FC<{
                   {serviceAddonsList.length > 0 && (
                     <div className="sm:col-span-2">
                       <label className="block text-xs text-[#7a6e5c] mb-2">Service add-ons</label>
-                      <div className="grid sm:grid-cols-2 gap-1.5">
-                        {serviceAddonsList.map(a => (
-                          <label key={a.id} className="flex items-center gap-2 cursor-pointer text-sm">
-                            <input type="checkbox"
-                              checked={selectedServiceAddons.includes(a.id)}
-                              onChange={() => setSelectedServiceAddons(prev => prev.includes(a.id) ? prev.filter(x => x !== a.id) : [...prev, a.id])} />
-                            <span>{a.label}{a.flat_price > 0 ? ` (+$${a.flat_price}${a.per_staff ? '/staff' : ''})` : a.price_per_guest > 0 ? ` (+$${a.price_per_guest}/guest)` : ''}</span>
-                          </label>
-                        ))}
+                      <div className="space-y-1.5">
+                        {serviceAddonsList.map(a => {
+                          const checked = selectedServiceAddons.includes(a.id);
+                          const defaultPrice = a.flat_price > 0 ? a.flat_price : a.price_per_guest > 0 ? a.price_per_guest : 0;
+                          const priceLabel = a.per_staff ? '/staff' : a.per_brander ? '/brander' : a.price_per_guest > 0 ? '/guest' : '';
+                          return (
+                            <div key={a.id} className="flex items-center gap-3">
+                              <label className="flex items-center gap-2 cursor-pointer text-sm flex-1 min-w-0">
+                                <input type="checkbox" checked={checked}
+                                  onChange={() => setSelectedServiceAddons(prev => prev.includes(a.id) ? prev.filter(x => x !== a.id) : [...prev, a.id])} />
+                                <span className="truncate">{a.label}</span>
+                              </label>
+                              {checked && (
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <span className="text-xs text-[#9a8d78]">$</span>
+                                  <input type="number" step="0.01" min="0"
+                                    value={addonPriceOverrides[a.id] ?? String(defaultPrice)}
+                                    onChange={e => setAddonPriceOverrides(p => ({ ...p, [a.id]: e.target.value }))}
+                                    className="w-20 rounded border border-[#d8cbb4] px-2 py-1 text-sm outline-none focus:border-[#c9a36a]" />
+                                  {priceLabel && <span className="text-xs text-[#9a8d78]">{priceLabel}</span>}
+                                </div>
+                              )}
+                              {!checked && defaultPrice > 0 && (
+                                <span className="text-xs text-[#9a8d78] shrink-0">${defaultPrice}{priceLabel}</span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
                   {customAddonsList.length > 0 && (
                     <div className="sm:col-span-2">
                       <label className="block text-xs text-[#7a6e5c] mb-2">Custom add-ons (per guest)</label>
-                      <div className="grid sm:grid-cols-2 gap-1.5">
-                        {customAddonsList.map(a => (
-                          <label key={a.id} className="flex items-center gap-2 cursor-pointer text-sm">
-                            <input type="checkbox"
-                              checked={selectedCustomAddons.includes(a.id)}
-                              onChange={() => setSelectedCustomAddons(prev => prev.includes(a.id) ? prev.filter(x => x !== a.id) : [...prev, a.id])} />
-                            <span>{a.label}{a.price_per_guest > 0 ? ` (+$${a.price_per_guest}/guest)` : ''}</span>
-                          </label>
-                        ))}
+                      <div className="space-y-1.5">
+                        {customAddonsList.map(a => {
+                          const checked = selectedCustomAddons.includes(a.id);
+                          return (
+                            <div key={a.id} className="flex items-center gap-3">
+                              <label className="flex items-center gap-2 cursor-pointer text-sm flex-1 min-w-0">
+                                <input type="checkbox" checked={checked}
+                                  onChange={() => setSelectedCustomAddons(prev => prev.includes(a.id) ? prev.filter(x => x !== a.id) : [...prev, a.id])} />
+                                <span className="truncate">{a.label}</span>
+                              </label>
+                              {checked && (
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <span className="text-xs text-[#9a8d78]">$</span>
+                                  <input type="number" step="0.01" min="0"
+                                    value={addonPriceOverrides[a.id] ?? String(a.price_per_guest || 0)}
+                                    onChange={e => setAddonPriceOverrides(p => ({ ...p, [a.id]: e.target.value }))}
+                                    className="w-20 rounded border border-[#d8cbb4] px-2 py-1 text-sm outline-none focus:border-[#c9a36a]" />
+                                  <span className="text-xs text-[#9a8d78]">/guest</span>
+                                </div>
+                              )}
+                              {!checked && a.price_per_guest > 0 && (
+                                <span className="text-xs text-[#9a8d78] shrink-0">${a.price_per_guest}/guest</span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
                   <div className="sm:col-span-2">
-                    <label className="block text-xs text-[#7a6e5c] mb-1">Other add-ons / special requests</label>
-                    <textarea value={otherAddons}
-                      onChange={e => setOtherAddons(e.target.value)}
-                      placeholder="Anything not listed above…"
-                      rows={2}
-                      className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a] resize-none" />
+                    <label className="block text-xs text-[#7a6e5c] mb-2">Additional add-ons</label>
+                    <div className="space-y-1.5">
+                      {extraAddons.map((item, i) => (
+                        <div key={i} className="flex gap-2 items-center">
+                          <input value={item.label}
+                            onChange={e => { const next = [...extraAddons]; next[i] = { ...next[i], label: e.target.value }; if (i === extraAddons.length - 1 && e.target.value) next.push({ label: '', price: '' }); setExtraAddons(next); }}
+                            placeholder="Add-on description"
+                            className="flex-1 rounded-lg border border-[#d8cbb4] px-3 py-1.5 text-sm outline-none focus:border-[#c9a36a]" />
+                          <span className="text-xs text-[#9a8d78]">$</span>
+                          <input type="number" step="0.01" min="0" value={item.price}
+                            onChange={e => { const next = [...extraAddons]; next[i] = { ...next[i], price: e.target.value }; setExtraAddons(next); }}
+                            placeholder="0.00"
+                            className="w-24 rounded-lg border border-[#d8cbb4] px-3 py-1.5 text-sm outline-none focus:border-[#c9a36a]" />
+                          {extraAddons.length > 1 && (
+                            <button type="button" onClick={() => setExtraAddons(prev => prev.filter((_, j) => j !== i))}
+                              className="text-[#9a8d78] hover:text-red-500 text-sm px-1">✕</button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs text-[#7a6e5c] mb-1">Proposal notes</label>
