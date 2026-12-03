@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import AdminNav from '@/components/AdminNav';
 
 const ADMIN_PASSWORD = 'hatbar26';
 const AUTH_KEY = 'maddhattery_admin_auth';
@@ -8,17 +8,6 @@ const DEFAULT_ORG = 'the maddhattery by The VinHaus';
 const GH_OWNER = 'jwagner-creator';
 const GH_REPO = 'themaddhattery';
 
-const NAV_LINKS = [
-  { to: '/', label: 'View site' },
-  { to: '/maddhattery-admin', label: 'Gallery' },
-  { to: '/maddhattery-admin/quotes', label: 'Quote requests' },
-  { to: '/maddhattery-admin/bookings', label: 'Proposals' },
-  { to: '/maddhattery-admin/events', label: 'Event manager' },
-  { to: '/maddhattery-admin/staff', label: 'Staff roster' },
-  { to: '/maddhattery-admin/addons', label: 'Add-ons' },
-  { to: '/maddhattery-admin/testimonials', label: 'Testimonials' },
-  { to: '/maddhattery-admin/vcards', label: 'Staff QR cards' },
-];
 
 interface Person {
   firstName: string;
@@ -311,14 +300,7 @@ const AdminVCards: React.FC = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8f6f2', fontFamily: 'system-ui, sans-serif' }}>
-      {/* Nav */}
-      <nav style={{ background: '#1c1812', padding: '12px 24px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {NAV_LINKS.map(l => (
-          <Link key={l.to} to={l.to} style={{ color: l.to === '/maddhattery-admin/vcards' ? '#c9a36a' : '#ccc', textDecoration: 'none', fontSize: '0.85rem', padding: '4px 10px', borderRadius: 6, background: l.to === '/maddhattery-admin/vcards' ? 'rgba(201,163,106,0.15)' : 'transparent' }}>
-            {l.label}
-          </Link>
-        ))}
-      </nav>
+      <AdminNav title="Staff QR Cards" onSignOut={() => { sessionStorage.removeItem(AUTH_KEY); setAuthed(false); }} />
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 24px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32, alignItems: 'start' }}>
         {/* Left: form */}

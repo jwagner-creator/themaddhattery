@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import AdminNav from '@/components/AdminNav';
 import { supabase } from '@/lib/supabase';
 import {
   DESIGN_SLOTS,
@@ -635,23 +635,14 @@ const AdminDesignImages: React.FC = () => {
  
   return (
     <div className="min-h-screen bg-[#1f1812] text-[#f3ead9]">
+      <AdminNav title="Hat design" />
       <div className="max-w-6xl mx-auto px-5 py-12">
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-8">
-          <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-[#c9a36a] mb-2">Design Page Admin</p>
-            <h1 className="font-serif text-3xl sm:text-4xl">Hat configurator manager</h1>
-            <p className="mt-2 text-[#cbbfa9] max-w-xl">
-              Add new base hats with multiple colors, swap design page photos, and manage featured looks.
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <Link to="/design" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">
-              View design page
-            </Link>
-            <Link to="/maddhattery-admin/photos" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">
-              Gallery photos
-            </Link>
-          </div>
+        <div className="mb-8">
+          <p className="text-xs uppercase tracking-[0.25em] text-[#c9a36a] mb-2">Design Page Admin</p>
+          <h2 className="font-serif text-3xl sm:text-4xl">Hat configurator manager</h2>
+          <p className="mt-2 text-[#cbbfa9] max-w-xl">
+            Add new base hats with multiple colors, swap design page photos, and manage featured looks.
+          </p>
         </div>
  
         {message && (

@@ -2,23 +2,11 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { HAT_BASES } from '@/data/hatDesign';
+import AdminNav from '@/components/AdminNav';
 
 const ADMIN_PASSWORD = 'hatbar26';
 const AUTH_KEY = 'maddhattery_admin_auth';
 
-const NAV_LINKS = [
-  { to: '/', label: 'View site' },
-  { to: '/maddhattery-admin', label: 'Gallery' },
-  { to: '/maddhattery-admin/quotes', label: 'Quote requests' },
-  { to: '/maddhattery-admin/bookings', label: 'Proposals' },
-  { to: '/maddhattery-admin/events', label: 'Event manager' },
-  { to: '/maddhattery-admin/photos', label: 'Hat-bar photos' },
-  { to: '/maddhattery-admin/design', label: 'Hat design' },
-  { to: '/maddhattery-admin/addons', label: 'Add-ons' },
-  { to: '/maddhattery-admin/testimonials', label: 'Testimonials' },
-  { to: '/maddhattery-admin/vcards', label: 'Staff QR cards' },
-    { to: '/maddhattery-admin/staff', label: 'Staff roster' },
-];
 
 const STATUS_OPTIONS = [
   { id: 'review', label: 'Review', color: 'bg-gray-100 text-gray-700' },
@@ -2119,20 +2107,7 @@ const AdminEvents: React.FC = () => {
         />
       )}
 
-      <header className="bg-[#2a2018] text-[#f3ead9]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
-          <div className="mb-3">
-            <p className="text-xs uppercase tracking-[0.25em] text-[#c9a36a]">the maddhattery</p>
-            <h1 className="font-serif text-2xl">Event Manager</h1>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            {NAV_LINKS.map(l => (
-              <Link key={l.to} to={l.to} className="text-sm border border-[#5b5043] rounded-full px-4 py-2 hover:bg-[#3a2e22] transition-colors">{l.label}</Link>
-            ))}
-            <button onClick={signOut} className="text-sm border border-[#5b5043] rounded-full px-4 py-2 hover:bg-[#3a2e22] transition-colors">Sign out</button>
-          </div>
-        </div>
-      </header>
+      <AdminNav title="Event Manager" onSignOut={signOut} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {message && (

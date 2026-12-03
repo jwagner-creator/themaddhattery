@@ -1,23 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import AdminNav from '@/components/AdminNav';
 import { supabase } from '@/lib/supabase';
 
 const ADMIN_PASSWORD = 'hatbar26';
 const AUTH_KEY = 'maddhattery_admin_auth';
 const BUCKET = 'hat-bar-images';
 
-const NAV_LINKS = [
-  { to: '/', label: 'View site' },
-  { to: '/maddhattery-admin', label: 'Gallery' },
-  { to: '/maddhattery-admin/photos', label: 'Hat-bar photos' },
-  { to: '/maddhattery-admin/bookings', label: 'Bookings' },
-  { to: '/maddhattery-admin/design', label: 'Hat design' },
-  { to: '/maddhattery-admin/wholesale', label: 'Wholesale' },
-  { to: '/maddhattery-admin/quotes', label: 'Quote requests' },
-  { to: '/maddhattery-admin/addons', label: 'Add-ons' },
-  { to: '/maddhattery-admin/testimonials', label: 'Testimonials' },
-  { to: '/maddhattery-admin/vcards', label: 'Staff QR cards' },
-];
 
 interface Testimonial {
   id: string;
@@ -150,21 +138,7 @@ const AdminTestimonials: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f6efe4]">
-      <header className="bg-[#2a2018] text-[#f3ead9]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
-          <div className="mb-3">
-            <p className="text-xs uppercase tracking-[0.25em] text-[#c9a36a]">the maddhattery</p>
-            <h1 className="font-serif text-2xl">Testimonials Manager</h1>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            {NAV_LINKS.map(l => (
-              <Link key={l.to} to={l.to} className="text-sm border border-[#5b5043] rounded-full px-4 py-2 hover:bg-[#3a2e22] transition-colors">{l.label}</Link>
-            ))}
-            <button onClick={() => { sessionStorage.removeItem(AUTH_KEY); setAuthed(false); }}
-              className="text-sm border border-[#5b5043] rounded-full px-4 py-2 hover:bg-[#3a2e22] transition-colors">Sign out</button>
-          </div>
-        </div>
-      </header>
+      <AdminNav title="Testimonials Manager" onSignOut={() => { sessionStorage.removeItem(AUTH_KEY); setAuthed(false); }} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {message && (

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import AdminNav from '@/components/AdminNav';
 import { supabase } from '@/lib/supabase';
 
 const ADMIN_PASSWORD = 'hatbar26';
@@ -185,20 +186,7 @@ const AdminQuoteRequests: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f6efe4]">
-      <header className="bg-[#2a2018] text-[#f3ead9]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-[#c9a36a]">the maddhattery</p>
-            <h1 className="font-serif text-2xl">Quote Requests</h1>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Link to="/maddhattery-admin/bookings" className="text-sm border border-[#5b5043] rounded-full px-4 py-2 hover:bg-[#3a2e22]">Proposals</Link>
-            <Link to="/maddhattery-admin" className="text-sm border border-[#5b5043] rounded-full px-4 py-2 hover:bg-[#3a2e22]">Main admin</Link>
-            <button onClick={() => { sessionStorage.removeItem(AUTH_KEY); setAuthed(false); }}
-              className="text-sm border border-[#5b5043] rounded-full px-4 py-2 hover:bg-[#3a2e22]">Sign out</button>
-          </div>
-        </div>
-      </header>
+      <AdminNav title="Quote Requests" onSignOut={() => { sessionStorage.removeItem(AUTH_KEY); setAuthed(false); }} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {message && (

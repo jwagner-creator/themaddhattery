@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AdminNav from '@/components/AdminNav';
 import { fetchCustomDesigns, uploadDesignImage, addCustomDesign, updateCustomDesign, deleteCustomDesign, saveDesignOrder, convertHeicPhotos, convertHeicFiles, isHeicFile, type CustomDesign } from '@/lib/customGallery';
 
 const AdminCustomGallery: React.FC = () => {
@@ -241,28 +242,14 @@ const AdminCustomGallery: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#1f1812] text-[#f3ead9]">
+      <AdminNav title="Gallery" onSignOut={() => { sessionStorage.removeItem('maddhattery_admin_auth'); setAuthed(false); }} />
       <input ref={replaceInputRef} type="file" accept="image/*" onChange={onPickReplace} className="hidden" />
       <div className="max-w-6xl mx-auto px-5 py-12">
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-8">
-          <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-[#c9a36a] mb-2">Admin</p>
-            <h1 className="font-serif text-3xl sm:text-4xl">Custom designs gallery</h1>
-            <p className="mt-2 text-[#cbbfa9] max-w-xl">
-              Upload, reorder, and edit titles &amp; captions for the homepage gallery.
-            </p>
-          </div>
-          <div className="flex gap-3 flex-wrap">
-            <Link to="/" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">View site</Link>
-            <Link to="/maddhattery-admin/photos" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Hat-bar photos</Link>
-            <Link to="/maddhattery-admin/bookings" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Proposals</Link>
-            <Link to="/maddhattery-admin/design" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Hat design</Link>
-            <Link to="/maddhattery-admin/wholesale" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Wholesale</Link>
-            <Link to="/maddhattery-admin/quotes" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Quote requests</Link>
-            <Link to="/maddhattery-admin/addons" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Add-ons</Link>
-            <Link to="/maddhattery-admin/events" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Event manager</Link>
-            <Link to="/maddhattery-admin/testimonials" className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Testimonials</Link>
-            <button onClick={() => { sessionStorage.removeItem('maddhattery_admin_auth'); setAuthed(false); }} className="rounded-full border border-[#5a4a37] px-5 py-2.5 text-sm hover:bg-[#2a2018] transition-colors">Sign out</button>
-          </div>
+        <div className="mb-8">
+          <h2 className="font-serif text-3xl sm:text-4xl">Custom designs gallery</h2>
+          <p className="mt-2 text-[#cbbfa9] max-w-xl">
+            Upload, reorder, and edit titles &amp; captions for the homepage gallery.
+          </p>
         </div>
         {message && (
           <div className={`mb-6 rounded-xl px-4 py-3 text-sm ${message.type === 'ok' ? 'bg-green-900/40 text-green-200 border border-green-700/40' : 'bg-red-900/40 text-red-200 border border-red-700/40'}`}>
