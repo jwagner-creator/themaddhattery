@@ -826,7 +826,10 @@ const EventModal: React.FC<{
                   </div>
                   {serviceAddonsList.length > 0 && (
                     <div className="sm:col-span-2">
-                      <label className="block text-xs text-[#7a6e5c] mb-2">Service add-ons</label>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-xs text-[#7a6e5c]">Service add-ons</label>
+                        <span className="text-xs text-[#9a8d78]">Price</span>
+                      </div>
                       <div className="space-y-1.5">
                         {serviceAddonsList.map(a => {
                           const checked = selectedServiceAddons.includes(a.id);
@@ -837,21 +840,16 @@ const EventModal: React.FC<{
                               <label className="flex items-center gap-2 cursor-pointer text-sm flex-1 min-w-0">
                                 <input type="checkbox" checked={checked}
                                   onChange={() => setSelectedServiceAddons(prev => prev.includes(a.id) ? prev.filter(x => x !== a.id) : [...prev, a.id])} />
-                                <span className="truncate">{a.label}</span>
+                                <span className={`truncate ${checked ? 'text-[#2a2018]' : 'text-[#9a8d78]'}`}>{a.label}</span>
                               </label>
-                              {checked && (
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <span className="text-xs text-[#9a8d78]">$</span>
-                                  <input type="number" step="0.01" min="0"
-                                    value={addonPriceOverrides[a.id] ?? String(defaultPrice)}
-                                    onChange={e => setAddonPriceOverrides(p => ({ ...p, [a.id]: e.target.value }))}
-                                    className="w-20 rounded border border-[#d8cbb4] px-2 py-1 text-sm outline-none focus:border-[#c9a36a]" />
-                                  {priceLabel && <span className="text-xs text-[#9a8d78]">{priceLabel}</span>}
-                                </div>
-                              )}
-                              {!checked && defaultPrice > 0 && (
-                                <span className="text-xs text-[#9a8d78] shrink-0">${defaultPrice}{priceLabel}</span>
-                              )}
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-xs text-[#9a8d78]">$</span>
+                                <input type="number" step="0.01" min="0"
+                                  value={addonPriceOverrides[a.id] ?? String(defaultPrice)}
+                                  onChange={e => setAddonPriceOverrides(p => ({ ...p, [a.id]: e.target.value }))}
+                                  className={`w-20 rounded border px-2 py-1 text-sm outline-none focus:border-[#c9a36a] ${checked ? 'border-[#d8cbb4] bg-white' : 'border-[#ede6d9] bg-[#faf6ef] text-[#9a8d78]'}`} />
+                                {priceLabel && <span className="text-xs text-[#9a8d78]">{priceLabel}</span>}
+                              </div>
                             </div>
                           );
                         })}
@@ -860,7 +858,10 @@ const EventModal: React.FC<{
                   )}
                   {customAddonsList.length > 0 && (
                     <div className="sm:col-span-2">
-                      <label className="block text-xs text-[#7a6e5c] mb-2">Custom add-ons (per guest)</label>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-xs text-[#7a6e5c]">Custom add-ons (per guest)</label>
+                        <span className="text-xs text-[#9a8d78]">Price/guest</span>
+                      </div>
                       <div className="space-y-1.5">
                         {customAddonsList.map(a => {
                           const checked = selectedCustomAddons.includes(a.id);
@@ -869,21 +870,16 @@ const EventModal: React.FC<{
                               <label className="flex items-center gap-2 cursor-pointer text-sm flex-1 min-w-0">
                                 <input type="checkbox" checked={checked}
                                   onChange={() => setSelectedCustomAddons(prev => prev.includes(a.id) ? prev.filter(x => x !== a.id) : [...prev, a.id])} />
-                                <span className="truncate">{a.label}</span>
+                                <span className={`truncate ${checked ? 'text-[#2a2018]' : 'text-[#9a8d78]'}`}>{a.label}</span>
                               </label>
-                              {checked && (
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <span className="text-xs text-[#9a8d78]">$</span>
-                                  <input type="number" step="0.01" min="0"
-                                    value={addonPriceOverrides[a.id] ?? String(a.price_per_guest || 0)}
-                                    onChange={e => setAddonPriceOverrides(p => ({ ...p, [a.id]: e.target.value }))}
-                                    className="w-20 rounded border border-[#d8cbb4] px-2 py-1 text-sm outline-none focus:border-[#c9a36a]" />
-                                  <span className="text-xs text-[#9a8d78]">/guest</span>
-                                </div>
-                              )}
-                              {!checked && a.price_per_guest > 0 && (
-                                <span className="text-xs text-[#9a8d78] shrink-0">${a.price_per_guest}/guest</span>
-                              )}
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-xs text-[#9a8d78]">$</span>
+                                <input type="number" step="0.01" min="0"
+                                  value={addonPriceOverrides[a.id] ?? String(a.price_per_guest || 0)}
+                                  onChange={e => setAddonPriceOverrides(p => ({ ...p, [a.id]: e.target.value }))}
+                                  className={`w-20 rounded border px-2 py-1 text-sm outline-none focus:border-[#c9a36a] ${checked ? 'border-[#d8cbb4] bg-white' : 'border-[#ede6d9] bg-[#faf6ef] text-[#9a8d78]'}`} />
+                                <span className="text-xs text-[#9a8d78]">/guest</span>
+                              </div>
                             </div>
                           );
                         })}
