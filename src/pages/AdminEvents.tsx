@@ -356,6 +356,8 @@ const EventModal: React.FC<{
     amount_paid: booking.amount_paid || 0,
     final_total: booking.final_total || '',
     final_total_num: parseMoney(booking.final_total || booking.estimated_total),
+    service_addons: booking.service_addons || '',
+    custom_addons: booking.custom_addons || '',
   });
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [showRoster, setShowRoster] = useState(false);
@@ -530,6 +532,8 @@ const EventModal: React.FC<{
       hat_wholesale_cost: (bookingEdits as any).hat_wholesale_cost ?? booking.hat_wholesale_cost ?? 0,
       amount_paid: (bookingEdits as any).amount_paid ?? booking.amount_paid ?? 0,
       final_total: (bookingEdits as any).final_total || booking.final_total || null,
+      service_addons: (bookingEdits as any).service_addons || null,
+      custom_addons: (bookingEdits as any).custom_addons || null,
     }).eq('id', booking.id);
 
     setSaving(false);
@@ -552,6 +556,8 @@ const EventModal: React.FC<{
       hat_price_per_guest: bookingEdits.hat_price_per_guest,
       amount_paid: (bookingEdits as any).amount_paid ?? booking.amount_paid ?? 0,
       final_total: (bookingEdits as any).final_total || booking.final_total || null,
+      service_addons: (bookingEdits as any).service_addons || null,
+      custom_addons: (bookingEdits as any).custom_addons || null,
       checklist_status: status,
     }, patch);
     flash('ok', 'Saved!');
@@ -763,18 +769,30 @@ const EventModal: React.FC<{
                       onChange={e => setBookingEdits(v => ({ ...v, hat_price_per_guest: parseFloat(e.target.value) || 0 }))}
                       className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a]" />
                   </div>
-                  {booking.service_addons && (
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs text-[#7a6e5c] mb-1">Service add-ons</label>
-                      <p className="text-sm text-[#2a2018] bg-[#f6efe4] rounded-lg px-3 py-2">{booking.service_addons}</p>
-                    </div>
-                  )}
-                  {booking.custom_addons && (
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs text-[#7a6e5c] mb-1">Custom add-ons</label>
-                      <p className="text-sm text-[#2a2018] bg-[#f6efe4] rounded-lg px-3 py-2">{booking.custom_addons}</p>
-                    </div>
-                  )}
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-[#7a6e5c] mb-1">Service add-ons</label>
+                    <textarea value={(bookingEdits as any).service_addons || ''}
+                      onChange={e => setBookingEdits(v => ({ ...v, service_addons: e.target.value }))}
+                      placeholder="e.g. Jewelry bar, photo booth, custom ribbon…"
+                      rows={2}
+                      className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a] resize-none" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-[#7a6e5c] mb-1">Custom add-ons / special requests</label>
+                    <textarea value={(bookingEdits as any).custom_addons || ''}
+                      onChange={e => setBookingEdits(v => ({ ...v, custom_addons: e.target.value }))}
+                      placeholder="Client-specific customizations…"
+                      rows={2}
+                      className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a] resize-none" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-[#7a6e5c] mb-1">Proposal notes</label>
+                    <textarea value={checklist.proposal_notes || ''}
+                      onChange={e => set({ proposal_notes: e.target.value })}
+                      placeholder="Notes to include on the proposal (shown in proposal PDF)…"
+                      rows={3}
+                      className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a] resize-none" />
+                  </div>
                 </div>
 
                 <h3 className="text-xs uppercase tracking-wider text-[#9a8d78] font-semibold">Agreement</h3>
