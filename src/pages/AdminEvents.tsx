@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
+import { HAT_BASES } from '@/data/hatDesign';
 
 const ADMIN_PASSWORD = 'hatbar26';
 const AUTH_KEY = 'maddhattery_admin_auth';
@@ -747,10 +748,14 @@ const EventModal: React.FC<{
                   </div>
                   <div>
                     <label className="block text-xs text-[#7a6e5c] mb-1">Hat style</label>
-                    <input value={bookingEdits.hat_style}
+                    <select value={bookingEdits.hat_style ?? ''}
                       onChange={e => setBookingEdits(v => ({ ...v, hat_style: e.target.value }))}
-                      placeholder="Hat style"
-                      className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a]" />
+                      className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a]">
+                      <option value="">— Select hat style —</option>
+                      {HAT_BASES.map(base => (
+                        <option key={base.id} value={base.name}>{base.name}</option>
+                      ))}
+                    </select>
                   </div>
                   <div>
                     <label className="block text-xs text-[#7a6e5c] mb-1">Hat price/guest ($)</label>
