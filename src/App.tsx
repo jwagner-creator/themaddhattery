@@ -7,6 +7,7 @@ import AdminQuoteRequests from './pages/AdminQuoteRequests';
 import AdminAddons from './pages/AdminAddons';
 import AdminEvents from './pages/AdminEvents';
 import AdminStaff from './pages/AdminStaff';
+import AdminShifts from './pages/AdminShifts';
 import AdminTestimonials from './pages/AdminTestimonials';
 import AdminVCards from './pages/AdminVCards';
 import { Toaster } from "@/components/ui/toaster";
@@ -50,6 +51,7 @@ const App = () => (
             <Route path="/maddhattery-admin/addons" element={<AdminAddons />} />
             <Route path="/maddhattery-admin/events" element={<AdminEvents />} />
             <Route path="/maddhattery-admin/staff" element={<AdminStaff />} />
+            <Route path="/maddhattery-admin/shifts" element={<AdminShifts />} />
             <Route path="/maddhattery-admin/testimonials" element={<AdminTestimonials />} />
             <Route path="/maddhattery-admin/vcards" element={<AdminVCards />} />
             <Route path="*" element={<NotFound />} />

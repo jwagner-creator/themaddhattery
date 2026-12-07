@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { to: '/maddhattery-admin/design', label: 'Hat design' },
   { to: '/maddhattery-admin/addons', label: 'Add-ons' },
   { to: '/maddhattery-admin/staff', label: 'Staff roster' },
+  { to: '/maddhattery-admin/shifts', label: 'Shift schedule' },
   { to: '/maddhattery-admin/testimonials', label: 'Testimonials' },
   { to: '/maddhattery-admin/vcards', label: 'Staff QR cards' },
   { to: '/', label: 'View site' },
