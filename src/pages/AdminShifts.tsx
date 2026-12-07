@@ -122,7 +122,7 @@ const AdminShifts: React.FC = () => {
     setLoading(true);
     const [bookingsRes, checklistRes, rosterRes] = await Promise.all([
       supabase.from('bookings').select('*').not('status', 'eq', 'cancelled').order('event_date'),
-      supabase.from('event_checklist').select('booking_id, staff, shift_end_date'),
+      supabase.from('event_checklist').select('booking_id, staff, shift_end_date, on_calendar'),
       supabase.from('staff').select('*').eq('active', true).order('name'),
     ]);
 
@@ -130,15 +130,17 @@ const AdminShifts: React.FC = () => {
     const checklists: any[] = checklistRes.data || [];
     const rosterData: any[] = rosterRes.data || [];
 
-    const checklistMap: Record<string, { staff: ShiftStaff[]; shift_end_date?: string | null }> = {};
+    const checklistMap: Record<string, { staff: ShiftStaff[]; shift_end_date?: string | null; on_calendar?: boolean }> = {};
     checklists.forEach(c => {
       checklistMap[c.booking_id] = {
         staff: Array.isArray(c.staff) ? c.staff : [],
         shift_end_date: c.shift_end_date || null,
+        on_calendar: c.on_calendar === true,
       };
     });
 
-    const evts: Event[] = bookings.map(b => ({
+    // Only include events marked for the shift calendar
+    const evts: Event[] = bookings.filter(b => checklistMap[b.id]?.on_calendar === true).map(b => ({
       id: b.id,
       // name field is the contact name in bookings; fall back to company
       client_name: b.name || b.company || b.client_name || 'No name set',
@@ -267,9 +269,9 @@ const AdminShifts: React.FC = () => {
           <div className="mb-6 bg-white rounded-2xl border border-[#e0d4c0] overflow-hidden">
             <div className="bg-[#f3ead9] px-5 py-3 flex items-center justify-between">
               <p className="font-semibold text-[#2a2018] text-sm">
-                📋 {unscheduledEvents.length} event{unscheduledEvents.length !== 1 ? 's' : ''} not yet on calendar
+                📋 {unscheduledEvents.length} event{unscheduledEvents.length !== 1 ? 's' : ''} need a date
               </p>
-              <p className="text-xs text-[#7a6e5c]">Pick a date to place on calendar</p>
+              <p className="text-xs text-[#7a6e5c]">Pick a date to show on calendar</p>
             </div>
             <div className="divide-y divide-[#f0e8d8]">
               {unscheduledEvents.map(evt => (

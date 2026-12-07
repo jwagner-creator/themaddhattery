@@ -139,6 +139,7 @@ interface Checklist {
   mileage: number;
   mileage_rate: number;
   other_expenses: OtherExpense[];
+  on_calendar: boolean;
   proposal_sent: boolean;
   proposal_sent_date: string;
   proposal_amount: string;
@@ -190,6 +191,7 @@ const defaultChecklist = (bookingId: string): Checklist => ({
   mileage: 0,
   mileage_rate: 0.67,
   other_expenses: [],
+  on_calendar: false,
   proposal_sent: false,
   proposal_sent_date: '',
   proposal_amount: '',
@@ -515,6 +517,7 @@ const EventModal: React.FC<{
       testimonial_received: checklist.testimonial_received,
       emails_sent: (checklist as any).emails_sent || [],
       task_notes: checklist.task_notes || null,
+      on_calendar: checklist.on_calendar ?? false,
       total_revenue: revenue,
       total_costs: totalCosts,
       net_profit: netProfit,
@@ -779,6 +782,24 @@ const EventModal: React.FC<{
                       onChange={e => setBookingEdits(v => ({ ...v, event_location: e.target.value }))}
                       placeholder="Venue, city"
                       className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a]" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-[#7a6e5c] mb-1">Shift schedule</label>
+                    <button
+                      type="button"
+                      onClick={() => setChecklist(c => ({ ...c, on_calendar: !c.on_calendar }))}
+                      className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium border transition-colors ${
+                        checklist.on_calendar
+                          ? 'bg-[#2a2018] text-[#f3ead9] border-[#2a2018]'
+                          : 'bg-white text-[#5b5043] border-[#d8cbb4] hover:bg-[#f6efe4]'
+                      }`}
+                    >
+                      <span>{checklist.on_calendar ? '📅' : '➕'}</span>
+                      {checklist.on_calendar ? 'On shift calendar' : 'Add to shift calendar'}
+                    </button>
+                    {checklist.on_calendar && (
+                      <p className="text-xs text-[#9a8d78] mt-1">This event appears in Shift Scheduling. Save to apply.</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs text-[#7a6e5c] mb-1">Guests</label>
