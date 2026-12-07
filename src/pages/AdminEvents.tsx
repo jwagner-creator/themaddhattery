@@ -1920,10 +1920,45 @@ const AdminEvents: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState('all');
   const [sortBy, setSortBy] = useState<'event_date' | 'created_at' | 'name' | 'status'>('event_date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newEvent, setNewEvent] = useState({
+    name: '', company: '', email: '', phone: '',
+    event_type: '', event_date: '', event_start_time: '', event_location: '',
+    guests: '', hours: '', status: 'booked', notes: '',
+  });
 
   const flash = (type: 'ok' | 'err', text: string) => {
     setMessage({ type, text });
     setTimeout(() => setMessage(null), 4000);
+  };
+
+  const handleCreateEvent = async () => {
+    if (!newEvent.name.trim() && !newEvent.company.trim()) return;
+    setCreating(true);
+    const insert: any = {
+      name: newEvent.name.trim() || null,
+      company: newEvent.company.trim() || null,
+      email: newEvent.email.trim() || null,
+      phone: newEvent.phone.trim() || null,
+      event_type: newEvent.event_type.trim() || null,
+      event_date: newEvent.event_date || null,
+      event_start_time: newEvent.event_start_time || null,
+      event_location: newEvent.event_location.trim() || null,
+      guests: newEvent.guests ? parseInt(newEvent.guests) : null,
+      hours: newEvent.hours ? parseFloat(newEvent.hours) : null,
+      notes: newEvent.notes.trim() || null,
+      checklist_status: newEvent.status,
+      status: newEvent.status,
+    };
+    const { data, error } = await supabase.from('bookings').insert(insert).select().single();
+    setCreating(false);
+    if (error) { flash('err', 'Could not create event: ' + error.message); return; }
+    setBookings(prev => [data as Booking, ...prev]);
+    setShowCreateModal(false);
+    setNewEvent({ name: '', company: '', email: '', phone: '', event_type: '', event_date: '', event_start_time: '', event_location: '', guests: '', hours: '', status: 'booked', notes: '' });
+    flash('ok', 'Event created. Open it below to complete the checklist and add it to the shift calendar.');
+    setSelectedBooking(data as Booking);
   };
 
   useEffect(() => {
@@ -2136,6 +2171,16 @@ const AdminEvents: React.FC = () => {
             {message.text}
           </div>
         )}
+
+        {/* Create Event button */}
+        <div className="flex justify-end mb-3">
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="rounded-full bg-[#c9a36a] hover:bg-[#b8915a] text-[#2a2018] font-semibold text-sm px-5 py-2 transition-colors flex items-center gap-2"
+          >
+            <span className="text-lg leading-none">+</span> Create Event
+          </button>
+        </div>
 
         {/* Stage filter buttons */}
         <div className="flex gap-2 flex-wrap mb-4">
@@ -2376,6 +2421,92 @@ const AdminEvents: React.FC = () => {
         </div>
         </div>
       </main>
+
+      {/* ── Create Event Modal ── */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={e => { if (e.target === e.currentTarget) setShowCreateModal(false); }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#e0d4c0]">
+              <h2 className="font-serif text-xl text-[#2a2018]">Create Event</h2>
+              <button onClick={() => setShowCreateModal(false)} className="text-[#9a8d78] hover:text-[#2a2018] text-2xl leading-none">&times;</button>
+            </div>
+            <div className="px-6 py-5 flex flex-col gap-4">
+              <p className="text-xs text-[#9a8d78]">Create a booking record directly — no quote form needed. You can fill in event details and add it to the shift calendar from the Event Manager afterward.</p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Contact name</label>
+                  <input type="text" value={newEvent.name} onChange={e => setNewEvent(p => ({ ...p, name: e.target.value }))} placeholder="First Last" className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Company / client <span className="text-[#c9a36a]">*</span></label>
+                  <input type="text" value={newEvent.company} onChange={e => setNewEvent(p => ({ ...p, company: e.target.value }))} placeholder="e.g. Acme Corp" className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Email</label>
+                  <input type="email" value={newEvent.email} onChange={e => setNewEvent(p => ({ ...p, email: e.target.value }))} placeholder="client@email.com" className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Phone</label>
+                  <input type="tel" value={newEvent.phone} onChange={e => setNewEvent(p => ({ ...p, phone: e.target.value }))} placeholder="(214) 555-0000" className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Event date</label>
+                  <input type="date" value={newEvent.event_date} onChange={e => setNewEvent(p => ({ ...p, event_date: e.target.value }))} className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Start time</label>
+                  <input type="time" value={newEvent.event_start_time} onChange={e => setNewEvent(p => ({ ...p, event_start_time: e.target.value }))} className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+                <div className="flex flex-col gap-1 col-span-2">
+                  <label className="text-xs font-medium text-[#5b5043]">Location</label>
+                  <input type="text" value={newEvent.event_location} onChange={e => setNewEvent(p => ({ ...p, event_location: e.target.value }))} placeholder="Venue name, City TX" className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Event type</label>
+                  <select value={newEvent.event_type} onChange={e => setNewEvent(p => ({ ...p, event_type: e.target.value }))} className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a] appearance-none">
+                    <option value="">— Select —</option>
+                    {['Corporate','Wedding','Birthday','Holiday party','Bachelorette','Fundraiser','Festival','Private party','Other'].map(t => <option key={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Status</label>
+                  <select value={newEvent.status} onChange={e => setNewEvent(p => ({ ...p, status: e.target.value }))} className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a] appearance-none">
+                    {STATUS_OPTIONS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Guest count</label>
+                  <input type="number" value={newEvent.guests} onChange={e => setNewEvent(p => ({ ...p, guests: e.target.value }))} placeholder="e.g. 75" min={1} className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-[#5b5043]">Hours</label>
+                  <input type="number" value={newEvent.hours} onChange={e => setNewEvent(p => ({ ...p, hours: e.target.value }))} placeholder="e.g. 3" min={1} step={0.5} className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a]" />
+                </div>
+                <div className="flex flex-col gap-1 col-span-2">
+                  <label className="text-xs font-medium text-[#5b5043]">Notes</label>
+                  <textarea value={newEvent.notes} onChange={e => setNewEvent(p => ({ ...p, notes: e.target.value }))} placeholder="Any notes about this event…" rows={2} className="border border-[#e0d4c0] rounded-lg px-3 py-2 text-sm text-[#2a2018] outline-none focus:border-[#c9a36a] resize-none" />
+                </div>
+              </div>
+
+              <p className="text-xs text-[#9a8d78]">After creating, open the event card and use <strong className="text-[#5b5043]">Add to shift calendar</strong> to make it appear on the Careers page and shift scheduling.</p>
+            </div>
+            <div className="flex justify-end gap-3 px-6 py-4 border-t border-[#e0d4c0]">
+              <button onClick={() => setShowCreateModal(false)} className="rounded-full border border-[#d8cbb4] text-[#5b5043] text-sm px-5 py-2 hover:bg-[#f6efe4] transition-colors">Cancel</button>
+              <button
+                onClick={handleCreateEvent}
+                disabled={creating || (!newEvent.name.trim() && !newEvent.company.trim())}
+                className="rounded-full bg-[#2a2018] hover:bg-[#3a2e22] disabled:opacity-50 text-[#f3ead9] text-sm font-semibold px-6 py-2 transition-colors"
+              >
+                {creating ? 'Creating…' : 'Create Event'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

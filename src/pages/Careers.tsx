@@ -70,16 +70,25 @@ const Careers: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  // Load upcoming events (future dates only, on_calendar = true)
+  // Load upcoming events — only those explicitly added to shift calendar (on_calendar=true)
   useEffect(() => {
     const today = new Date().toISOString().split('T')[0];
+    // 1. Get booking IDs where on_calendar=true
     supabase
-      .from('bookings')
-      .select('id, event_date, event_start_time, event_location, event_type')
-      .gte('event_date', today)
-      .order('event_date', { ascending: true })
-      .limit(12)
-      .then(({ data }) => {
+      .from('event_checklist')
+      .select('booking_id')
+      .eq('on_calendar', true)
+      .then(async ({ data: clRows }) => {
+        const ids = (clRows || []).map((r: any) => r.booking_id);
+        if (ids.length === 0) { setLoading(false); return; }
+        // 2. Fetch those bookings with future dates
+        const { data } = await supabase
+          .from('bookings')
+          .select('id, event_date, event_start_time, event_location, event_type')
+          .in('id', ids)
+          .gte('event_date', today)
+          .order('event_date', { ascending: true })
+          .limit(12);
         setEvents((data || []) as UpcomingEvent[]);
         setLoading(false);
       });
