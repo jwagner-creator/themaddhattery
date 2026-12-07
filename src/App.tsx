@@ -1,3 +1,4 @@
+import Careers from './pages/Careers';
 import WholesalePage from './pages/WholesalePage';
 import WholesaleApplyPage from './pages/WholesaleApplyPage';
 import WholesaleLoginPage from './pages/WholesaleLoginPage';
@@ -36,6 +37,7 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/careers" element={<Careers />} />
             <Route path="/design" element={<DesignPage />} />
             <Route path="/design/saved/:id" element={<SavedDesignPage />} />
             <Route path="/maddhattery-admin" element={<AdminCustomGallery />} />

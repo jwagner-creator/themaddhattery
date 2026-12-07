@@ -28,6 +28,7 @@ const Header: React.FC<HeaderProps> = ({
   <Link to="/#builder" className="hover:text-[#c9a36a] transition-colors">Event quote</Link>
   <Link to="/design" className="hover:text-[#c9a36a] transition-colors">Custom hats &amp; builder</Link>
   <Link to="/wholesale" className="hover:text-[#c9a36a] transition-colors">Wholesale</Link>
+  <Link to="/careers" className="hover:text-[#c9a36a] transition-colors">Careers</Link>
   <a href="https://www.thevinhaus.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#c9a36a] transition-colors">Retail</a>
 </nav>
 
