@@ -166,10 +166,8 @@ const AdminShifts: React.FC = () => {
     setSaving(true);
     const { error } = await supabase
       .from('event_checklist')
-      .upsert(
-        { booking_id: evt.id, staff: evt.staff, shift_end_date: evt.event_end_date || null },
-        { onConflict: 'booking_id' }
-      );
+      .update({ staff: evt.staff, shift_end_date: evt.event_end_date || null })
+      .eq('booking_id', evt.id);
     setSaving(false);
     if (error) { flash('err', 'Could not save.'); return; }
     setEvents(prev => prev.map(e => e.id === evt.id ? evt : e));
@@ -184,7 +182,8 @@ const AdminShifts: React.FC = () => {
     const { error } = await supabase.from('bookings').update({ event_date: scheduleDate }).eq('id', evtId);
     if (!error && scheduleEndDate) {
       await supabase.from('event_checklist')
-        .upsert({ booking_id: evtId, shift_end_date: scheduleEndDate }, { onConflict: 'booking_id' });
+        .update({ shift_end_date: scheduleEndDate })
+        .eq('booking_id', evtId);
     }
     setScheduleSaving(false);
     if (error) { flash('err', 'Could not save date.'); return; }
