@@ -25,7 +25,8 @@ interface ShiftStaff {
 }
 
 interface Event {
-  id: string;
+  id: string;           // booking id
+  checklist_id: string | null; // event_checklist.id — used for updates
   client_name: string;          // resolved from booking.name / booking.company
   event_date: string | null;    // YYYY-MM-DD start date
   event_end_date: string | null; // YYYY-MM-DD end date (multi-day); stored in checklist
@@ -122,7 +123,7 @@ const AdminShifts: React.FC = () => {
     setLoading(true);
     const [bookingsRes, checklistRes, rosterRes] = await Promise.all([
       supabase.from('bookings').select('*').not('status', 'eq', 'cancelled').order('event_date'),
-      supabase.from('event_checklist').select('booking_id, staff, shift_end_date, on_calendar'),
+      supabase.from('event_checklist').select('id, booking_id, staff, shift_end_date, on_calendar'),
       supabase.from('staff').select('*').eq('active', true).order('name'),
     ]);
 
@@ -130,9 +131,10 @@ const AdminShifts: React.FC = () => {
     const checklists: any[] = checklistRes.data || [];
     const rosterData: any[] = rosterRes.data || [];
 
-    const checklistMap: Record<string, { staff: ShiftStaff[]; shift_end_date?: string | null; on_calendar?: boolean }> = {};
+    const checklistMap: Record<string, { id: string; staff: ShiftStaff[]; shift_end_date?: string | null; on_calendar?: boolean }> = {};
     checklists.forEach(c => {
       checklistMap[c.booking_id] = {
+        id: c.id,
         staff: Array.isArray(c.staff) ? c.staff : [],
         shift_end_date: c.shift_end_date || null,
         on_calendar: c.on_calendar === true,
@@ -142,6 +144,7 @@ const AdminShifts: React.FC = () => {
     // Only include events marked for the shift calendar
     const evts: Event[] = bookings.filter(b => checklistMap[b.id]?.on_calendar === true).map(b => ({
       id: b.id,
+      checklist_id: checklistMap[b.id]?.id || null,
       // name field is the contact name in bookings; fall back to company
       client_name: b.name || b.company || b.client_name || 'No name set',
       event_date: b.event_date || null,
@@ -164,12 +167,25 @@ const AdminShifts: React.FC = () => {
   // ─── Save staff + multi-day end date ───────────────────────────────────
   const saveStaff = async (evt: Event) => {
     setSaving(true);
-    const { error } = await supabase
-      .from('event_checklist')
-      .update({ staff: evt.staff, shift_end_date: evt.event_end_date || null })
-      .eq('booking_id', evt.id);
+    let error: any = null;
+    if (evt.checklist_id) {
+      // Preferred: update by checklist UUID (same as Event Manager)
+      ({ error } = await supabase
+        .from('event_checklist')
+        .update({ staff: evt.staff, shift_end_date: evt.event_end_date || null })
+        .eq('id', evt.checklist_id));
+    } else {
+      ({ error } = await supabase
+        .from('event_checklist')
+        .update({ staff: evt.staff, shift_end_date: evt.event_end_date || null })
+        .eq('booking_id', evt.id));
+    }
     setSaving(false);
-    if (error) { flash('err', 'Could not save.'); return; }
+    if (error) {
+      console.error('saveStaff error:', JSON.stringify(error));
+      flash('err', `Could not save: ${error.message || error.code || 'unknown error'}`);
+      return;
+    }
     setEvents(prev => prev.map(e => e.id === evt.id ? evt : e));
     setSelectedEvent(evt);
     flash('ok', 'Saved!');
