@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 interface UpcomingEvent {
   id: string;
   event_date: string;
+  event_end_date: string | null;
   event_start_time: string | null;
   event_location: string | null;
   event_type: string | null;
@@ -76,10 +77,12 @@ const Careers: React.FC = () => {
     // 1. Get booking IDs where on_calendar=true
     supabase
       .from('event_checklist')
-      .select('booking_id')
+      .select('booking_id, shift_end_date')
       .eq('on_calendar', true)
       .then(async ({ data: clRows }) => {
-        const ids = (clRows || []).map((r: any) => r.booking_id);
+        const clMap: Record<string, string | null> = {};
+        (clRows || []).forEach((r: any) => { clMap[r.booking_id] = r.shift_end_date || null; });
+        const ids = Object.keys(clMap);
         if (ids.length === 0) { setLoading(false); return; }
         // 2. Fetch those bookings with future dates
         const { data } = await supabase
@@ -89,7 +92,7 @@ const Careers: React.FC = () => {
           .gte('event_date', today)
           .order('event_date', { ascending: true })
           .limit(12);
-        setEvents((data || []) as UpcomingEvent[]);
+        setEvents(((data || []) as any[]).map(b => ({ ...b, event_end_date: clMap[b.id] ?? null })) as UpcomingEvent[]);
         setLoading(false);
       });
   }, []);
@@ -225,7 +228,12 @@ const Careers: React.FC = () => {
                   {events.map(ev => (
                     <div key={ev.id} className="bg-white border border-[#e0d4c0] rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div>
-                        <p className="font-medium text-[#2a2018]">{formatDate(ev.event_date)}</p>
+                        <p className="font-medium text-[#2a2018]">
+                          {formatDate(ev.event_date)}
+                          {ev.event_end_date && ev.event_end_date !== ev.event_date && (
+                            <span className="text-[#9a8d78]"> – {formatDate(ev.event_end_date)}</span>
+                          )}
+                        </p>
                         <div className="flex flex-wrap gap-x-4 gap-y-0.5 mt-1">
                           {formatTime(ev.event_start_time) && (
                             <span className="text-sm text-[#7a6e5c]">🕐 {formatTime(ev.event_start_time)}</span>
