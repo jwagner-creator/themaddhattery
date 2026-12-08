@@ -140,6 +140,7 @@ interface Checklist {
   mileage_rate: number;
   other_expenses: OtherExpense[];
   on_calendar: boolean;
+  shift_end_date: string | null;
   proposal_sent: boolean;
   proposal_sent_date: string;
   proposal_amount: string;
@@ -192,6 +193,7 @@ const defaultChecklist = (bookingId: string): Checklist => ({
   mileage_rate: 0.67,
   other_expenses: [],
   on_calendar: false,
+  shift_end_date: null,
   proposal_sent: false,
   proposal_sent_date: '',
   proposal_amount: '',
@@ -518,6 +520,7 @@ const EventModal: React.FC<{
       emails_sent: (checklist as any).emails_sent || [],
       task_notes: checklist.task_notes || null,
       on_calendar: checklist.on_calendar ?? false,
+      shift_end_date: checklist.shift_end_date || null,
       total_revenue: revenue,
       total_costs: totalCosts,
       net_profit: netProfit,
@@ -771,9 +774,16 @@ const EventModal: React.FC<{
                 <h3 className="text-xs uppercase tracking-wider text-[#9a8d78] font-semibold mb-3">Event details</h3>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-[#7a6e5c] mb-1">Event date</label>
+                    <label className="block text-xs text-[#7a6e5c] mb-1">Event start date</label>
                     <input type="date" value={bookingEdits.event_date}
                       onChange={e => setBookingEdits(v => ({ ...v, event_date: e.target.value }))}
+                      className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a]" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#7a6e5c] mb-1">Event end date <span className="text-[#b0a090]">(multi-day)</span></label>
+                    <input type="date" value={checklist.shift_end_date || ''}
+                      onChange={e => setChecklist(c => ({ ...c, shift_end_date: e.target.value || null }))}
+                      min={bookingEdits.event_date || undefined}
                       className="w-full rounded-lg border border-[#d8cbb4] px-3 py-2 text-sm outline-none focus:border-[#c9a36a]" />
                   </div>
                   <div>

@@ -119,7 +119,7 @@ const Careers: React.FC = () => {
     return e;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length) {
@@ -128,6 +128,27 @@ const Careers: React.FC = () => {
       document.getElementById(`field-${firstKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    // Save to Supabase staff_applications table
+    await supabase.from('staff_applications').insert({
+      first_name: form.first_name,
+      last_name: form.last_name,
+      email: form.email,
+      phone: form.phone,
+      city: form.city,
+      referral: form.referral,
+      avail_days: form.avail_days,
+      shift_pref: form.shift_pref,
+      rate: form.rate,
+      travel: form.travel,
+      experience: form.experience,
+      hat_bar_exp: form.hat_bar_exp,
+      skills: form.skills,
+      other_skills: form.other_skills,
+      self_disclosure: form.self_disclosure,
+      signature: form.signature,
+      sig_date: form.sig_date,
+      status: 'new',
+    });
     setSubmitted(true);
     topRef.current?.scrollIntoView({ behavior: 'smooth' });
   };

@@ -18,6 +18,29 @@ interface StaffMember {
   notes: string | null;
 }
 
+interface Application {
+  id: string;
+  created_at: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  city: string | null;
+  referral: string | null;
+  avail_days: string[] | null;
+  shift_pref: string | null;
+  rate: string | null;
+  travel: string | null;
+  experience: string | null;
+  hat_bar_exp: string | null;
+  skills: string[] | null;
+  other_skills: string | null;
+  self_disclosure: string | null;
+  signature: string;
+  sig_date: string;
+  status: string; // 'new' | 'reviewed' | 'hired' | 'declined'
+}
+
 const blank = (): Omit<StaffMember, 'id'> => ({
   name: '', email: '', phone: '', location: '', role: '',
   default_rate: 0, active: true, notes: '',
@@ -27,7 +50,10 @@ const AdminStaff: React.FC = () => {
   const [authed, setAuthed] = useState(() => sessionStorage.getItem(AUTH_KEY) === 'true');
   const [pwInput, setPwInput] = useState('');
   const [pwError, setPwError] = useState('');
+  const [tab, setTab] = useState<'roster' | 'applications'>('roster');
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [expandedApp, setExpandedApp] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValues, setEditValues] = useState<Partial<StaffMember>>({});
@@ -43,12 +69,49 @@ const AdminStaff: React.FC = () => {
 
   useEffect(() => {
     if (authed) {
-      supabase.from('staff').select('*').order('name').then(({ data }) => {
-        setStaff((data || []) as StaffMember[]);
+      Promise.all([
+        supabase.from('staff').select('*').order('name'),
+        supabase.from('staff_applications').select('*').order('created_at', { ascending: false }),
+      ]).then(([staffRes, appsRes]) => {
+        setStaff((staffRes.data || []) as StaffMember[]);
+        setApplications((appsRes.data || []) as Application[]);
         setLoading(false);
       });
     }
   }, [authed]);
+
+  const updateAppStatus = async (id: string, status: string) => {
+    await supabase.from('staff_applications').update({ status }).eq('id', id);
+    setApplications(prev => prev.map(a => a.id === id ? { ...a, status } : a));
+  };
+
+  const addApplicantToRoster = async (app: Application) => {
+    const member = {
+      name: `${app.first_name} ${app.last_name}`,
+      email: app.email,
+      phone: app.phone,
+      location: app.city || null,
+      role: null,
+      default_rate: 0,
+      active: true,
+      notes: [
+        app.skills?.length ? `Skills: ${app.skills.join(', ')}` : '',
+        app.avail_days?.length ? `Available: ${app.avail_days.join(', ')}` : '',
+        app.rate ? `Rate requested: ${app.rate}` : '',
+        app.experience ? `Experience: ${app.experience}` : '',
+      ].filter(Boolean).join(' | ') || null,
+    };
+    setSaving(true);
+    const { data, error } = await supabase.from('staff').insert(member).select().single();
+    if (!error && data) {
+      setStaff(prev => [...prev, data as StaffMember].sort((a, b) => a.name.localeCompare(b.name)));
+      await updateAppStatus(app.id, 'hired');
+      flash('ok', `${member.name} added to roster!`);
+    } else {
+      flash('err', 'Could not add to roster.');
+    }
+    setSaving(false);
+  };
 
   const saveEdit = async (id: string) => {
     setSaving(true);
@@ -116,6 +179,24 @@ const AdminStaff: React.FC = () => {
           </div>
         )}
 
+        {/* Tabs */}
+        <div className="flex gap-1 mb-6 border-b border-[#e0d4c0]">
+          {(['roster', 'applications'] as const).map(t => (
+            <button key={t} onClick={() => setTab(t)}
+              className={`px-5 py-2.5 text-sm font-medium capitalize transition-colors border-b-2 -mb-px ${
+                tab === t ? 'border-[#c9a36a] text-[#2a2018]' : 'border-transparent text-[#7a6e5c] hover:text-[#2a2018]'
+              }`}>
+              {t === 'roster' ? 'Roster' : 'Applications'}
+              {t === 'applications' && applications.filter(a => a.status === 'new').length > 0 && (
+                <span className="ml-2 bg-[#c9a36a] text-[#2a2018] text-xs font-bold rounded-full px-2 py-0.5">
+                  {applications.filter(a => a.status === 'new').length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'roster' && (
         <div className="flex items-center justify-between mb-6">
           <p className="text-[#5b5043] text-sm">{staff.filter(s => s.active).length} active · {staff.length} total</p>
           <button onClick={() => setAdding(true)}
@@ -123,6 +204,7 @@ const AdminStaff: React.FC = () => {
             + Add staff member
           </button>
         </div>
+        )}
 
         {/* Add new member form */}
         {adding && (
@@ -180,7 +262,7 @@ const AdminStaff: React.FC = () => {
         )}
 
         {/* Staff list */}
-        {loading ? (
+        {tab === 'roster' && (loading ? (
           <p className="text-[#5b5043]">Loading…</p>
         ) : staff.length === 0 ? (
           <div className="bg-white rounded-xl border border-[#e0d4c0] p-10 text-center text-[#7a6e5c]">
@@ -271,6 +353,91 @@ const AdminStaff: React.FC = () => {
                 )}
               </div>
             ))}
+          </div>
+        ))}
+
+        {/* Applications tab */}
+        {tab === 'applications' && (
+          <div>
+            {loading ? <p className="text-[#5b5043]">Loading…</p>
+            : applications.length === 0 ? (
+              <div className="bg-white rounded-xl border border-[#e0d4c0] p-10 text-center text-[#7a6e5c]">
+                No applications yet. Share the <strong>/careers</strong> page to start receiving them!
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {applications.map(app => {
+                  const statusColors: Record<string, string> = {
+                    new: 'bg-[#c9a36a] text-[#2a2018]',
+                    reviewed: 'bg-blue-100 text-blue-700',
+                    hired: 'bg-green-100 text-green-700',
+                    declined: 'bg-gray-100 text-gray-500',
+                  };
+                  const isOpen = expandedApp === app.id;
+                  return (
+                    <div key={app.id} className="bg-white rounded-xl border border-[#e0d4c0] overflow-hidden">
+                      {/* Summary row */}
+                      <div className="flex items-center justify-between gap-4 p-5 cursor-pointer" onClick={() => setExpandedApp(isOpen ? null : app.id)}>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-semibold text-[#2a2018]">{app.first_name} {app.last_name}</p>
+                            <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${statusColors[app.status] || statusColors.new}`}>
+                              {app.status}
+                            </span>
+                          </div>
+                          <div className="flex gap-3 text-sm text-[#7a6e5c] flex-wrap mt-0.5">
+                            <span>✉ {app.email}</span>
+                            {app.phone && <span>📞 {app.phone}</span>}
+                            {app.city && <span>📍 {app.city}</span>}
+                            <span className="text-xs text-[#9a8d78]">{new Date(app.created_at).toLocaleDateString()}</span>
+                          </div>
+                        </div>
+                        <span className="text-[#9a8d78] text-lg flex-shrink-0">{isOpen ? '▲' : '▼'}</span>
+                      </div>
+
+                      {/* Expanded detail */}
+                      {isOpen && (
+                        <div className="border-t border-[#e0d4c0] p-5 bg-[#faf7f2] space-y-4">
+                          <div className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                            {app.avail_days?.length ? <div><span className="text-[#9a8d78]">Availability:</span> {app.avail_days.join(', ')}</div> : null}
+                            {app.shift_pref && <div><span className="text-[#9a8d78]">Shift pref:</span> {app.shift_pref}</div>}
+                            {app.rate && <div><span className="text-[#9a8d78]">Rate desired:</span> {app.rate}</div>}
+                            {app.travel && <div><span className="text-[#9a8d78]">Travel:</span> {app.travel}</div>}
+                            {app.hat_bar_exp && <div><span className="text-[#9a8d78]">Hat bar exp:</span> {app.hat_bar_exp}</div>}
+                          </div>
+                          {app.skills?.length ? <div className="text-sm"><span className="text-[#9a8d78]">Skills:</span> {app.skills.join(', ')}{app.other_skills ? `, ${app.other_skills}` : ''}</div> : null}
+                          {app.experience && <div><p className="text-xs text-[#9a8d78] mb-1">Experience</p><p className="text-sm text-[#2a2018] whitespace-pre-wrap">{app.experience}</p></div>}
+                          {app.self_disclosure && <div><p className="text-xs text-[#9a8d78] mb-1">Voluntary disclosure</p><p className="text-sm text-[#2a2018] whitespace-pre-wrap">{app.self_disclosure}</p></div>}
+                          {app.referral && <div className="text-sm"><span className="text-[#9a8d78]">Referred by:</span> {app.referral}</div>}
+
+                          {/* Actions */}
+                          <div className="flex gap-2 flex-wrap pt-2 border-t border-[#e0d4c0]">
+                            {app.status !== 'hired' && (
+                              <button onClick={() => addApplicantToRoster(app)} disabled={saving}
+                                className="rounded-full bg-[#2a2018] hover:bg-[#3a2e22] text-[#f3ead9] text-xs font-semibold px-4 py-2 disabled:opacity-50">
+                                {saving ? 'Adding…' : '+ Add to roster'}
+                              </button>
+                            )}
+                            {app.status === 'new' && (
+                              <button onClick={() => updateAppStatus(app.id, 'reviewed')}
+                                className="rounded-full border border-[#d8cbb4] text-[#5b5043] text-xs px-4 py-2 hover:bg-[#f6efe4]">
+                                Mark reviewed
+                              </button>
+                            )}
+                            {app.status !== 'declined' && (
+                              <button onClick={() => updateAppStatus(app.id, 'declined')}
+                                className="rounded-full border border-red-200 text-red-500 text-xs px-4 py-2 hover:bg-red-50">
+                                Decline
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </main>
