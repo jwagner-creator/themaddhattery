@@ -157,6 +157,12 @@ const Careers: React.FC = () => {
       alert('Sorry, we could not submit your application. Please try again or email us directly.');
       return;
     }
+    // Fire-and-forget email alert to the owner; never blocks the applicant
+    fetch('/.netlify/functions/notify-application', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form),
+    }).catch(() => {});
     setSubmitted(true);
     topRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
