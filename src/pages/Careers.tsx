@@ -132,7 +132,7 @@ const Careers: React.FC = () => {
       return;
     }
     // Save to Supabase staff_applications table
-    await supabase.from('staff_applications').insert({
+    const { error: appError } = await supabase.from('staff_applications').insert({
       first_name: form.first_name,
       last_name: form.last_name,
       email: form.email,
@@ -152,6 +152,11 @@ const Careers: React.FC = () => {
       sig_date: form.sig_date,
       status: 'new',
     });
+    if (appError) {
+      console.error('application save error:', appError);
+      alert('Sorry, we could not submit your application. Please try again or email us directly.');
+      return;
+    }
     setSubmitted(true);
     topRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
