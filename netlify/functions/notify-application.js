@@ -1,7 +1,9 @@
 // Sends the owner an email when a new staff application is submitted.
+// Sends through your Gmail account using a Google App Password.
 // Env vars (Netlify → Site settings → Environment variables):
-//   RESEND_API_KEY  (required)  NOTIFY_EMAIL  (required, where alerts go)
-//   FROM_EMAIL (optional, default "onboarding@resend.dev")
+//   GMAIL_USER (your gmail address)  GMAIL_APP_PASSWORD (16-char app password)
+//   NOTIFY_EMAIL (optional; where alerts go, defaults to GMAIL_USER)
+const nodemailer = require('nodemailer');
 
 const esc = (v) =>
   String(v ?? '').slice(0, 500)
@@ -10,9 +12,10 @@ const esc = (v) =>
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
 
-  const key = process.env.RESEND_API_KEY;
-  const to = process.env.NOTIFY_EMAIL;
-  if (!key || !to) return { statusCode: 500, body: 'Email not configured' };
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) return { statusCode: 500, body: 'Email not configured' };
+  const to = process.env.NOTIFY_EMAIL || user;
 
   let a;
   try { a = JSON.parse(event.body || '{}'); } catch { return { statusCode: 400, body: 'Bad JSON' }; }
@@ -35,15 +38,17 @@ exports.handler = async (event) => {
       <p style="margin-top:16px">Review it in Admin → Staff → Applications.</p>
     </div>`;
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: `maddhattery <${process.env.FROM_EMAIL || 'onboarding@resend.dev'}>`,
-      to: [to],
+  try {
+    const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+    await transporter.sendMail({
+      from: `maddhattery <${user}>`,
+      to,
       subject: `New staff application: ${name}`,
       html,
-    }),
-  });
-  return { statusCode: res.ok ? 200 : 502, body: res.ok ? 'ok' : await res.text() };
+    });
+    return { statusCode: 200, body: 'ok' };
+  } catch (err) {
+    console.error('mail error', err);
+    return { statusCode: 502, body: 'Send failed' };
+  }
 };
