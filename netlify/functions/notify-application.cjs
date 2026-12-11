@@ -10,10 +10,12 @@ const esc = (v) =>
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 exports.handler = async (event) => {
+  console.log('notify-application called', event.httpMethod);
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
 
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) console.error('Missing GMAIL_USER or GMAIL_APP_PASSWORD');
   if (!user || !pass) return { statusCode: 500, body: 'Email not configured' };
   const to = process.env.NOTIFY_EMAIL || user;
 
