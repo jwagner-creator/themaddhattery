@@ -69,6 +69,7 @@ const Careers: React.FC = () => {
   const [form, setForm] = useState<FormState>(emptyForm());
   const [errors, setErrors] = useState<Partial<Record<keyof FormState | 'consent_check', string>>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
   // Load upcoming events — only those explicitly added to shift calendar (on_calendar=true)
@@ -124,6 +125,7 @@ const Careers: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     const errs = validate();
     if (Object.keys(errs).length) {
       setErrors(errs);
@@ -131,6 +133,7 @@ const Careers: React.FC = () => {
       document.getElementById(`field-${firstKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    setSending(true);
     // Save to Supabase staff_applications table
     const { error: appError } = await supabase.from('staff_applications').insert({
       first_name: form.first_name,
@@ -154,6 +157,7 @@ const Careers: React.FC = () => {
     });
     if (appError) {
       console.error('application save error:', appError);
+      setSending(false);
       alert('Sorry, we could not submit your application. Please try again or email us directly.');
       return;
     }
@@ -452,8 +456,8 @@ const Careers: React.FC = () => {
                 </div>
 
                 <div className="flex flex-col items-center gap-2 pt-2 pb-6">
-                  <button type="submit" className="rounded-full bg-[#2a2018] hover:bg-[#3a2e22] text-[#f3ead9] font-semibold text-sm px-10 py-3 transition-colors">
-                    Submit Application
+                  <button type="submit" disabled={sending} className="rounded-full bg-[#2a2018] hover:bg-[#3a2e22] text-[#f3ead9] font-semibold text-sm px-10 py-3 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                    {sending ? 'Submitting…' : 'Submit Application'}
                   </button>
                   <p className="text-xs text-[#9a8d78]">We review applications within 5–7 business days and will reach out if we'd like to move forward.</p>
                 </div>

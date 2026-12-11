@@ -38,7 +38,7 @@ interface Application {
   self_disclosure: string | null;
   signature: string;
   sig_date: string;
-  status: string; // 'new' | 'reviewed' | 'hired' | 'declined'
+  status: string; // 'new' | 'reviewed' | 'hired' | 'declined' | 'archived'
 }
 
 const blank = (): Omit<StaffMember, 'id'> => ({
@@ -53,6 +53,7 @@ const AdminStaff: React.FC = () => {
   const [tab, setTab] = useState<'roster' | 'applications'>('roster');
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
   const [expandedApp, setExpandedApp] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -366,12 +367,21 @@ const AdminStaff: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                {applications.map(app => {
+                {applications.some(a => a.status === 'archived') && (
+                  <div className="flex justify-end">
+                    <button onClick={() => setShowArchived(v => !v)}
+                      className="text-xs text-[#7a6e5c] underline hover:text-[#2a2018]">
+                      {showArchived ? 'Hide archived' : `Show archived (${applications.filter(a => a.status === 'archived').length})`}
+                    </button>
+                  </div>
+                )}
+                {applications.filter(a => showArchived || a.status !== 'archived').map(app => {
                   const statusColors: Record<string, string> = {
                     new: 'bg-[#c9a36a] text-[#2a2018]',
                     reviewed: 'bg-blue-100 text-blue-700',
                     hired: 'bg-green-100 text-green-700',
                     declined: 'bg-gray-100 text-gray-500',
+                    archived: 'bg-gray-100 text-gray-400',
                   };
                   const isOpen = expandedApp === app.id;
                   return (
@@ -424,7 +434,18 @@ const AdminStaff: React.FC = () => {
                                 Mark reviewed
                               </button>
                             )}
-                            {app.status !== 'declined' && (
+                            {app.status !== 'archived' ? (
+                              <button onClick={() => { updateAppStatus(app.id, 'archived'); setExpandedApp(null); }}
+                                className="rounded-full border border-[#d8cbb4] text-[#7a6e5c] text-xs px-4 py-2 hover:bg-[#f6efe4]">
+                                Archive
+                              </button>
+                            ) : (
+                              <button onClick={() => updateAppStatus(app.id, 'new')}
+                                className="rounded-full border border-[#d8cbb4] text-[#5b5043] text-xs px-4 py-2 hover:bg-[#f6efe4]">
+                                Unarchive
+                              </button>
+                            )}
+                            {app.status !== 'declined' && app.status !== 'archived' && (
                               <button onClick={() => updateAppStatus(app.id, 'declined')}
                                 className="rounded-full border border-red-200 text-red-500 text-xs px-4 py-2 hover:bg-red-50">
                                 Decline
