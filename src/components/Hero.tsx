@@ -13,19 +13,21 @@ const Hero: React.FC<HeroProps> = ({ onPlan }) => {
 
           {/* Left: text */}
           <div className="flex-1 max-w-2xl">
-            <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] mb-5 text-white">
+            <div className="inline-block">
+              <img
+                src="/logo-hat-cream.png"
+                alt="the maddhattery top hat with bunny ears logo"
+                className="h-24 sm:h-28 w-auto mb-2 mx-auto block"
+              />
+              <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl text-[#f3ead9] leading-[1.05]">
+                the maddhattery
+              </h1>
+            </div>
+            <p className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] mt-4 text-white">
               <span className="h-px w-8 bg-[#c9a36a]" />
               Texas Based · Serving Texas and Beyond
             </p>
-            <img
-              src="/logo-hat-cream.png"
-              alt="the maddhattery top hat with bunny ears logo"
-              className="h-24 sm:h-28 w-auto mb-5"
-            />
-            <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl text-[#f3ead9] leading-[1.05]">
-              the maddhattery
-            </h1>
-            <p className="mt-6 text-lg sm:text-xl text-[#e7dcc9] leading-relaxed max-w-xl">
+            <p className="mt-5 text-lg sm:text-xl text-[#e7dcc9] leading-relaxed max-w-xl">
               A full mobile hat bar brought to your venue — where every guest designs their very own
               personalized hat with our stylists. Bands, pins, feathers &amp; more.
             </p>
