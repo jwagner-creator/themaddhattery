@@ -17,6 +17,11 @@ const Hero: React.FC<HeroProps> = ({ onPlan }) => {
               <span className="h-px w-8 bg-[#c9a36a]" />
               Texas Based · Serving Texas and Beyond
             </p>
+            <img
+              src="/logo-hat-cream.png"
+              alt="the maddhattery top hat with bunny ears logo"
+              className="h-24 sm:h-28 w-auto mb-5"
+            />
             <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl text-[#f3ead9] leading-[1.05]">
               the maddhattery
             </h1>
