@@ -1,7 +1,7 @@
 // Ad-conversion tracking for event quote requests.
 // Fill in the label from Google Ads (Goals → Conversions → your action → Tag setup),
 // e.g. 'AW-18542539113/AbC123xyz'. Leave '' until then; nothing is sent to Google Ads.
-const QUOTE_CONVERSION_SEND_TO = '';
+const QUOTE_CONVERSION_SEND_TO = 'AW-18542539113/ZmDwCMKFrdMdEOni4olF';
 
 declare global {
   interface Window {
