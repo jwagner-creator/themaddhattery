@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BOOKING_URL, money, QuoteBreakdown } from '@/data/quoteData';
 import { supabase } from '@/lib/supabase';
+import { trackQuoteRequest } from '@/lib/tracking';
 
 const EDGE_URL = 'https://hystlehjwpagcktoyoia.supabase.co/functions/v1';
 const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh5c3RsZWhqd3BhZ2NrdG95b2lhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyNjY5MDUsImV4cCI6MjA5Nzg0MjkwNX0.XE3XIxkuJLl5UNyD7L8RH7knNK8_sSZv1qdEg1a0zvs';
@@ -59,7 +60,7 @@ const LeadModal: React.FC<LeadModalProps> = ({
     if (!email) return;
     setStatus('loading');
     try {
-      await supabase.from('leads').insert({
+      const { error: leadError } = await supabase.from('leads').insert({
         name: name || null,
         email,
         phone: phone || null,
@@ -74,6 +75,7 @@ const LeadModal: React.FC<LeadModalProps> = ({
         notes: notes || null,
         referral_source: referralSource || null,
       });
+      if (!leadError) trackQuoteRequest();
 
       try {
         await fetch(`${EDGE_URL}/event-quote-email`, {
