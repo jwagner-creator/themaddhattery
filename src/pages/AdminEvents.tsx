@@ -323,8 +323,22 @@ const EventModal: React.FC<{
   booking: Booking;
   onClose: () => void;
   onSaved: (b: Booking, c: Checklist) => void;
+  onDeleted: (id: string) => void;
   flash: (type: 'ok' | 'err', text: string) => void;
-}> = ({ booking, onClose, onSaved, flash }) => {
+}> = ({ booking, onClose, onSaved, onDeleted, flash }) => {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const deleteEvent = async () => {
+    setDeleting(true);
+    const { error: cErr } = await supabase.from('event_checklist').delete().eq('booking_id', booking.id);
+    if (cErr) { setDeleting(false); flash('err', 'Could not delete checklist: ' + cErr.message); return; }
+    const { data, error } = await supabase.from('bookings').delete().eq('id', booking.id).select('id');
+    setDeleting(false);
+    if (error) { flash('err', 'Could not delete event: ' + error.message); return; }
+    if (!data || data.length === 0) { flash('err', 'Delete was blocked by database permissions (see SQL policy).'); return; }
+    flash('ok', 'Event deleted.');
+    onDeleted(booking.id);
+  };
     const [tab, setTab] = useState<'overview' | 'financials' | 'staff' | 'hats' | 'logistics' | 'checklist' | 'tasks' | 'emails'>('overview');
   const [checklist, setChecklist] = useState<Checklist>(defaultChecklist(booking.id));
   const [checklistId, setChecklistId] = useState<string | null>(null);
@@ -1910,6 +1924,26 @@ const EventModal: React.FC<{
             className="rounded-full border border-[#d8cbb4] text-[#5b5043] px-6 py-3 hover:bg-[#f6efe4]">
             Close
           </button>
+          <div className="ml-auto flex items-center gap-2">
+            {confirmDelete ? (
+              <>
+                <span className="text-sm text-red-700">Permanently delete this event?</span>
+                <button onClick={deleteEvent} disabled={deleting}
+                  className="rounded-full bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-5 py-2 disabled:opacity-50">
+                  {deleting ? 'Deleting…' : 'Yes, delete'}
+                </button>
+                <button onClick={() => setConfirmDelete(false)}
+                  className="rounded-full border border-[#d8cbb4] text-[#5b5043] text-sm px-4 py-2 hover:bg-[#f6efe4]">
+                  Keep
+                </button>
+              </>
+            ) : (
+              <button onClick={() => setConfirmDelete(true)}
+                className="rounded-full border border-red-200 text-red-600 text-sm px-5 py-3 hover:bg-red-50">
+                Delete event
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -2168,6 +2202,11 @@ const AdminEvents: React.FC = () => {
             setBookings(prev => prev.map(b => b.id === updatedBooking.id ? updatedBooking : b));
             setChecklists(prev => ({ ...prev, [updatedBooking.id]: updatedChecklist }));
             setSelectedBooking(updatedBooking);
+          }}
+          onDeleted={(id) => {
+            setBookings(prev => prev.filter(b => b.id !== id));
+            setChecklists(prev => { const n = { ...prev }; delete n[id]; return n; });
+            setSelectedBooking(null);
           }}
           flash={flash}
         />
