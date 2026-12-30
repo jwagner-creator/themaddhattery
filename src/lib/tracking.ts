@@ -25,3 +25,13 @@ export function trackQuoteRequest(value?: number) {
     }
   } catch { /* tracking must never break the form */ }
 }
+
+// Funnel events for Google Analytics 4 (quote_builder_start, quote_form_open)
+const fired = new Set<string>();
+export function trackOnce(name: string) {
+  try {
+    if (fired.has(name)) return;
+    fired.add(name);
+    if (typeof window.gtag === 'function') window.gtag('event', name);
+  } catch { /* never break the page */ }
+}

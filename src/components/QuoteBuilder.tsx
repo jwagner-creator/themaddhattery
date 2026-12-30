@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { trackOnce } from '@/lib/tracking';
 import {
   EVENT_TYPES, BUDGET_TIERS, HOURS_OPTIONS,
   STYLIST_HOURLY_RATE, computeQuote,
@@ -127,6 +128,7 @@ const QuoteBuilder: React.FC<QuoteBuilderProps> = ({ onRequestQuote, onPayDeposi
     });
   }, []);
 
+  const touched = React.useRef(false);
   const [state, setState] = useState<QuoteState>({
     eventType: EVENT_TYPES[0].id,
     budgetTierId: BUDGET_TIERS[1].id,
@@ -149,6 +151,11 @@ const QuoteBuilder: React.FC<QuoteBuilderProps> = ({ onRequestQuote, onPayDeposi
     sizes: [],
     notes: '',
   });
+  useEffect(() => {
+    if (!touched.current) { touched.current = true; return; }
+    trackOnce('quote_builder_start');
+  }, [state]);
+
 
   const breakdown = useMemo(() => computeQuote(state), [state]);
   const eventTypeLabel = EVENT_TYPES.find(e => e.id === state.eventType)?.label || '';
